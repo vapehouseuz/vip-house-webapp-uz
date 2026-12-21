@@ -83,14 +83,37 @@ footer{text-align:center;padding:35px 15px;color:#8e8980;border-top:1px solid va
 @keyframes orderRise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes orderPulse{70%{box-shadow:0 0 0 9px rgba(228,196,119,0)}100%{box-shadow:0 0 0 0 rgba(228,196,119,0)}}
 
-.language-picker{position:absolute;right:14px;top:14px;z-index:8}
+.language-picker{position:relative;right:auto;top:auto;z-index:30;display:flex;justify-content:flex-end;margin:16px 0 0}
 .language-toggle{background:rgba(27,27,29,.92);border:1px solid rgba(228,196,119,.55);color:#f5dfaa;border-radius:30px;padding:9px 12px;font-size:12px;box-shadow:0 5px 18px rgba(0,0,0,.25)}
-.language-menu{display:none;position:absolute;right:0;top:44px;min-width:170px;padding:7px;background:#17181d;border:1px solid rgba(228,196,119,.4);border-radius:14px;box-shadow:0 14px 35px rgba(0,0,0,.55)}
-.language-menu.open{display:grid;gap:5px}
+.language-menu{display:none;position:absolute;right:0;top:calc(100% + 7px);min-width:170px;padding:7px;background:#17181d;border:1px solid rgba(228,196,119,.4);border-radius:14px;box-shadow:0 14px 35px rgba(0,0,0,.55)}
+.language-menu.open{display:grid;gap:5px;z-index:40}
 .language-menu button{background:transparent;color:#f5f0e5;text-align:left;border-radius:9px;padding:11px;font-size:13px}
 .language-menu button:active,.language-menu button:hover{background:rgba(228,196,119,.16)}
-header{padding-top:58px}
+header{padding:24px 16px 18px}
 #customerDistrict{width:100%;padding:14px;margin:7px 0;background:#111318}
+
+.language-picker{position:relative;right:auto;top:auto;z-index:30;display:flex;justify-content:flex-end;margin:16px 0 0}
+.language-menu{top:calc(100% + 7px)}
+.promo-wrap{max-width:900px;margin:8px auto 22px;padding:0 15px}
+.promo-top{display:flex;justify-content:space-between;align-items:center;color:#bda36a;font-size:10px;letter-spacing:2px;padding:0 5px 9px}
+.promo-live{color:#d8bd79;letter-spacing:1px}
+.promo-track{position:relative;min-height:170px;border:1px solid rgba(228,196,119,.38);border-radius:20px;overflow:hidden;background:#17171a;box-shadow:0 14px 35px rgba(0,0,0,.28)}
+.promo-slide{display:none;min-height:170px;align-items:center;gap:17px;padding:22px 20px;position:relative;isolation:isolate}
+.promo-slide.active{display:flex;animation:promoIn .55s ease both}
+.promo-slide:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.9}
+.promo-new:before{background:radial-gradient(circle at 85% 20%,rgba(226,194,119,.3),transparent 35%),linear-gradient(120deg,#252117,#101216)}
+.promo-sale:before{background:radial-gradient(circle at 85% 20%,rgba(150,105,48,.35),transparent 36%),linear-gradient(120deg,#2b1b16,#111216)}
+.promo-event:before{background:radial-gradient(circle at 85% 20%,rgba(113,91,54,.35),transparent 36%),linear-gradient(120deg,#20251e,#111216)}
+.promo-icon{flex:0 0 65px;width:65px;height:65px;border-radius:20px;display:grid;place-items:center;color:#17120a;font-size:33px;font-weight:900;background:linear-gradient(135deg,#f2d995,#b8893b);box-shadow:0 8px 25px rgba(190,145,60,.2)}
+.promo-tag{font-size:10px;letter-spacing:3px;color:#e5c77e;font-weight:bold}
+.promo-copy h2{font-size:clamp(18px,4vw,25px);text-align:left;color:#f5e2b5;margin:8px 0;line-height:1.2}
+.promo-copy p{font-size:13px;color:#c4c0b8;line-height:1.5;margin:0;max-width:470px}
+.promo-controls{display:flex;align-items:center;justify-content:space-between;padding:10px 5px 0;color:#857a64;font-size:10px;letter-spacing:1px}
+.promo-dots{display:flex;gap:7px}
+.promo-dot{width:7px;height:7px;padding:0;border-radius:50%;background:#57514a}
+.promo-dot.active{width:22px;border-radius:8px;background:#e4c477}
+@keyframes promoIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:380px){.promo-slide{padding:17px 13px;gap:12px}.promo-icon{flex-basis:48px;width:48px;height:48px;border-radius:15px;font-size:25px}.promo-copy p{font-size:12px}}
 </style>
 </head>
 <body>
@@ -117,6 +140,16 @@ header{padding-top:58px}
 <button class="gold" onclick="loadProducts()" id="refresh">Обновить каталог</button>
 <button class="dark" onclick="showSavedOrder()" id="myOrderBtn" style="display:none">Мой заказ</button>
 </div>
+</section>
+
+<section class="promo-wrap" aria-label="VIP HOUSE promotions">
+  <div class="promo-top"><span id="promoEyebrow">VIP HOUSE • SPECIAL</span><span class="promo-live">● LIVE</span></div>
+  <div class="promo-track" id="promoTrack">
+    <article class="promo-slide promo-new active"><div class="promo-icon">✦</div><div class="promo-copy"><span class="promo-tag" id="promoTag1">НОВИНКИ</span><h2 id="promoTitle1">Новые технологии уже здесь</h2><p id="promoText1">Откройте для себя свежие поступления VIP HOUSE.</p></div></article>
+    <article class="promo-slide promo-sale"><div class="promo-icon">%</div><div class="promo-copy"><span class="promo-tag" id="promoTag2">СКИДКИ</span><h2 id="promoTitle2">Выгодные предложения</h2><p id="promoText2">Следите за специальными ценами и обновлениями.</p></div></article>
+    <article class="promo-slide promo-event"><div class="promo-icon">★</div><div class="promo-copy"><span class="promo-tag" id="promoTag3">АКЦИИ</span><h2 id="promoTitle3">Больше поводов выбрать VIP</h2><p id="promoText3">Особые предложения для покупателей VIP HOUSE.</p></div></article>
+  </div>
+  <div class="promo-controls"><div class="promo-dots"><button type="button" class="promo-dot active" data-slide="0" aria-label="1"></button><button type="button" class="promo-dot" data-slide="1" aria-label="2"></button><button type="button" class="promo-dot" data-slide="2" aria-label="3"></button></div><span id="promoCounter">01 / 03</span></div>
 </section>
 
 <input class="search" id="search" placeholder="Поиск товаров..." oninput="render()">
@@ -279,8 +312,32 @@ function fillDistricts(){
    const option=document.createElement("option");option.value=name;option.textContent=name;district.appendChild(option);
  });
 }
+
+function setPromoLanguage(){
+ const copy={
+ ru:[["НОВИНКИ","Новые технологии уже здесь","Откройте для себя свежие поступления VIP HOUSE."],["СКИДКИ","Выгодные предложения","Следите за специальными ценами и обновлениями."],["АКЦИИ","Больше поводов выбрать VIP","Особые предложения для покупателей VIP HOUSE."]],
+ uz:[["YANGILIKLAR","Yangi texnologiyalar shu yerda","VIP HOUSE yangi mahsulotlarini kashf eting."],["CHEGIRMALAR","Ajoyib takliflar","Maxsus narxlar va yangiliklarni kuzatib boring."],["AKSIYALAR","VIP tanlash uchun ko‘proq sabab","VIP HOUSE xaridorlari uchun maxsus takliflar."]],
+ uzc:[["ЯНГИЛИКЛАР","Янги технологиялар шу ерда","VIP HOUSE янги маҳсулотларини кашф этинг."],["ЧЕГИРМАЛАР","Ажойиб таклифлар","Махсус нархлар ва янгиликларни кузатиб боринг."],["АКЦИЯЛАР","VIP танлаш учун кўпроқ сабаб","VIP HOUSE харидорлари учун махсус таклифлар."]]
+ }[lang]||[];
+ document.getElementById("promoEyebrow").textContent={ru:"VIP HOUSE • СПЕЦИАЛЬНО",uz:"VIP HOUSE • MAXSUS",uzc:"VIP HOUSE • МАХСУС"}[lang];
+ copy.forEach((x,i)=>{document.getElementById("promoTag"+(i+1)).textContent=x[0];document.getElementById("promoTitle"+(i+1)).textContent=x[1];document.getElementById("promoText"+(i+1)).textContent=x[2]});
+}
+let promoIndex=0,promoTimer=null;
+function showPromo(index){
+ const slides=[...document.querySelectorAll(".promo-slide")],dots=[...document.querySelectorAll(".promo-dot")];
+ if(!slides.length)return;
+ promoIndex=(index+slides.length)%slides.length;
+ slides.forEach((el,i)=>el.classList.toggle("active",i===promoIndex));
+ dots.forEach((el,i)=>el.classList.toggle("active",i===promoIndex));
+ document.getElementById("promoCounter").textContent=String(promoIndex+1).padStart(2,"0")+" / 03";
+}
+function startPromo(){
+ document.querySelectorAll(".promo-dot").forEach(dot=>dot.addEventListener("click",()=>{showPromo(Number(dot.dataset.slide));if(promoTimer)clearInterval(promoTimer);promoTimer=setInterval(()=>showPromo(promoIndex+1),5500)}));
+ promoTimer=setInterval(()=>showPromo(promoIndex+1),5500);
+}
 function setLanguage(){
 lang=document.getElementById("lang").value;
+setPromoLanguage();
 const langBadge=document.getElementById("languageCurrent");
 if(langBadge)langBadge.textContent=lang==="ru"?"🇷🇺 RU":lang==="uz"?"🇺🇿 UZ":"🇺🇿 ЎЗ";
 document.getElementById("welcome").textContent=t("welcome");
@@ -302,6 +359,8 @@ if(region){
  const old=region.value; region.innerHTML=`<option value="">${orderWords[lang].chooseRegion}</option>`+
  regionNames[lang].map((name,i)=>`<option value="${i}">${name}</option>`).join("");
  if(old)region.value=old;
+
+ syncBotLanguage();
 }
 document.getElementById("regionLabel").textContent=orderWords[lang].region;
 document.getElementById("districtLabel").textContent=orderWords[lang].district;
@@ -615,12 +674,22 @@ document.addEventListener("click",e=>{
   if(!e.target.closest(".language-picker"))languageMenu?.classList.remove("open");
 });
 loadProducts();
-setLanguage();
+startPromo();
+(async()=>{
+  const tg=telegramApp();
+  if(tg?.initData){
+    try{
+      const response=await fetch("/api/user/language",{method:"GET",headers:{"X-Telegram-Init-Data":tg.initData}});
+      if(response.ok){const data=await response.json();if(["ru","uz","uzc"].includes(data.language))document.getElementById("lang").value=data.language;}
+    }catch(e){console.warn("Could not load saved language",e)}
+  }
+  setLanguage();
+  restoreLastOrder();
+})();
 if (window.Telegram && window.Telegram.WebApp) {
   window.Telegram.WebApp.ready();
   window.Telegram.WebApp.expand();
 }
-restoreLastOrder();
 </script>
 </body>
 </html>
