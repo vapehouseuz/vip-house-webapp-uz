@@ -310,7 +310,6 @@ bot.onText(/\/start/, async (msg) => {
 });
 
 bot.onText(/\/language/, async (msg) => {
-  if (isAdmin(msg.from.id)) return;
   await bot.sendMessage(msg.chat.id, "Выберите язык / Tilni tanlang / Тилни танланг:", {
     reply_markup: { inline_keyboard: [
       [{ text: "Русский", callback_data: "lang_ru" }],
@@ -614,6 +613,21 @@ app.post("/api/user/language", async (req, res) => {
   } catch (error) {
     console.error("Language save error:", error);
     return res.status(500).json({ error: "Could not save language" });
+  }
+});
+
+// Synchronize language preference between Telegram bot and Mini App.
+
+
+app.get("/api/user/language", async (req, res) => {
+  try {
+    const user = verifyTelegram(req.get("X-Telegram-Init-Data"));
+    if (!user?.id) return res.status(401).json({ error: "Telegram authorization failed" });
+    const result = await pool.query("SELECT language FROM customer_settings WHERE customer_id=$1", [String(user.id)]);
+    return res.json({ language: result.rows[0]?.language || "ru" });
+  } catch (error) {
+    console.error("Language read error:", error);
+    return res.status(500).json({ error: "Could not load language" });
   }
 });
 
