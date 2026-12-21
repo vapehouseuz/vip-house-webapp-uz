@@ -128,9 +128,13 @@ footer{text-align:center;padding:35px 15px;color:#8e8980;border-top:1px solid va
         required
         style="width:100%;padding:14px;margin:7px 0">
 
+      <label id="phoneLabel" for="customerPhone" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Номер телефона</label>
       <input id="customerPhone"
         type="tel"
-        placeholder="Номер телефона"
+        inputmode="tel"
+        value="+998 "
+        placeholder="+998 90 123 45 67"
+        autocomplete="tel"
         required
         style="width:100%;padding:14px;margin:7px 0">
 
@@ -146,6 +150,7 @@ footer{text-align:center;padding:35px 15px;color:#8e8980;border-top:1px solid va
         <option>Хорезмская область</option><option>город Ташкент</option>
       </select>
 
+      <label id="addressLabel" for="customerAddress" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Адрес доставки</label>
       <textarea id="customerAddress"
         placeholder="Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)"
         required
@@ -208,7 +213,7 @@ unit:"сўм"
 }
 };
 
-const orderWords = {"ru": {"myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
+const orderWords = {"ru": {"phone":"Номер телефона","region":"Выберите свой город / регион","chooseRegion":"Выберите свой город / регион","address":"Адрес доставки","addressHint":"Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)","myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"phone":"Telefon raqami","region":"Shahar yoki viloyatingizni tanlang","chooseRegion":"Shahar yoki viloyatingizni tanlang","address":"Yetkazib berish manzili","addressHint":"Shahar, ko‘cha, uy, xonadon (masalan: Toshkent, Amir Temur ko‘chasi, 1-uy, 1-xonadon)","myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"phone":"Телефон рақами","region":"Шаҳар ёки вилоятингизни танланг","chooseRegion":"Шаҳар ёки вилоятингизни танланг","address":"Етказиб бериш манзили","addressHint":"Шаҳар, кўча, уй, хонадон (масалан: Тошкент, Амир Темур кўчаси, 1-уй, 1-хонадон)","myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
 
 let lang="ru",products=[],cart=[],category="all";
 let currentOrderId=null;
@@ -256,6 +261,20 @@ render();
 syncBotLanguage();
 }
 
+const phoneInput=document.getElementById("customerPhone");
+if(phoneInput){
+  phoneInput.addEventListener("focus",()=>{
+    if(!phoneInput.value.trim())phoneInput.value="+998 ";
+  });
+  phoneInput.addEventListener("input",()=>{
+    let digits=phoneInput.value.replace(/\\D/g,"");
+    if(!digits.startsWith("998"))digits="998"+digits.replace(/^998/,"");
+    phoneInput.value="+998"+(digits.length>3?" "+digits.slice(3,5):"")+
+      (digits.length>5?" "+digits.slice(5,8):"")+
+      (digits.length>8?" "+digits.slice(8,10):"")+
+      (digits.length>10?" "+digits.slice(10,12):"");
+  });
+}
 function renderCategories(){
 let names=products.length?[...new Set(products.map(p=>p.category))]:[];
 let box=document.getElementById("categories");
