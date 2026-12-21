@@ -226,7 +226,7 @@ async function finishPaymentTimer(orderId) {
   }
 
   await pool.query(
-    "UPDATE orders SET status='expired' WHERE id=$1",
+    "UPDATE orders SET status='expired', payment_details=NULL WHERE id=$1",
     [orderId]
   );
 
@@ -339,16 +339,19 @@ bot.on("callback_query", async (query) => {
     states[chatId] = { step: "payment", orderId };
     await bot.sendMessage(
       chatId,
-      "Отправь реквизиты текстом или фотографией. Клиент получит их после твоего сообщения."
+      "Отправь реквизиты текстовым сообщением. Клиент увидит их в VIP HOUSE Mini App."
     );
   }
 
   if (action === "cancel") {
     await pool.query(
-      "UPDATE orders SET status='cancelled' WHERE id=$1",
+      "UPDATE orders SET status='cancelled', payment_details=NULL WHERE id=$1",
       [orderId]
     );
-
+    if (timers.has(String(orderId))) {
+      clearTimeout(timers.get(String(orderId)));
+      timers.delete(String(orderId));
+    }
     await bot.sendMessage(
       order.customer_id,
       languageText(
@@ -358,8 +361,33 @@ bot.on("callback_query", async (query) => {
         `#${order.id} буюртмаси бекор қилинди.`
       )
     );
-
     await bot.sendMessage(chatId, `Заказ #${order.id} отменён.`);
+    await notifyQueue();
+  }
+
+  if (action === "paid") {
+    if (order.status !== "receipt_sent") {
+      await bot.answerCallbackQuery(query.id, { text: "Чек ещё не отправлен или заказ уже обработан." });
+      return;
+    }
+    await pool.query(
+      "UPDATE orders SET status='paid', payment_details=NULL WHERE id=$1",
+      [orderId]
+    );
+    if (timers.has(String(orderId))) {
+      clearTimeout(timers.get(String(orderId)));
+      timers.delete(String(orderId));
+    }
+    await bot.sendMessage(
+      order.customer_id,
+      languageText(
+        order.language,
+        `Оплата заказа #${order.id} подтверждена. Спасибо за покупку!`,
+        `#${order.id} buyurtmangiz to‘lovi tasdiqlandi. Xaridingiz uchun rahmat!`,
+        `#${order.id} буюртмангиз тўлови тасдиқланди. Харидингиз учун раҳмат!`
+      )
+    );
+    await bot.sendMessage(chatId, `✅ Оплата заказа #${order.id} подтверждена.`);
     await notifyQueue();
   }
 
@@ -717,7 +745,10 @@ app.post("/api/orders/:id/receipt", async (req, res) => {
 
     await bot.sendMessage(
       ADMIN_ID,
-      `Заказ #${order.id}: проверь чек и подтверди оплату в панели управления.`
+      `Заказ #${order.id}: проверь чек и подтверди оплату кнопкой ниже.`,
+      { reply_markup: { inline_keyboard: [[
+        { text: "✅ Подтвердить оплату", callback_data: `paid_${order.id}` }
+      ]] } }
     );
 
     res.json({ ok: true });
@@ -727,46 +758,9 @@ app.post("/api/orders/:id/receipt", async (req, res) => {
   }
 });
 
-// Подтверждение оплаты администратором
-app.post("/api/admin/orders/:id/paid", async (req, res) => {
-  try {
-    if (String(req.headers["x-admin-id"]) !== ADMIN_ID) {
-      return res.status(403).json({ error: "Forbidden" });
-    }
-
-    const result = await pool.query(
-      "UPDATE orders SET status='paid' WHERE id=$1 RETURNING *",
-      [req.params.id]
-    );
-
-    if (!result.rows.length) {
-      return res.status(404).json({ error: "Order not found" });
-    }
-
-    const order = result.rows[0];
-
-    if (timers.has(String(order.id))) {
-      clearTimeout(timers.get(String(order.id)));
-      timers.delete(String(order.id));
-    }
-
-    await bot.sendMessage(
-      order.customer_id,
-      languageText(
-        order.language,
-        `Оплата заказа #${order.id} подтверждена. Спасибо за покупку!`,
-        `#${order.id} buyurtmangiz to‘lovi tasdiqlandi. Xaridingiz uchun rahmat!`,
-        `#${order.id} буюртмангиз тўлови тасдиқланди. Харидингиз учун раҳмат!`
-      )
-    );
-
-    await notifyQueue();
-    res.json({ ok: true });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: "Payment confirmation failed" });
-  }
-});
+// Подтверждение оплаты выполняется только администратором в Telegram
+// через кнопку «Подтвердить оплату» под уведомлением о чеке.
+// Публичный endpoint с x-admin-id отключён, так как этот заголовок можно подделать.
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
