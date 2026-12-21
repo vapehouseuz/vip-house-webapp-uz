@@ -433,13 +433,33 @@ bot.on("callback_query", async (query) => {
   await bot.answerCallbackQuery(query.id);
 });
 
+bot.setMyCommands([
+  { command: "start", description: "VIP HOUSE — открыть меню" },
+  { command: "language", description: "Выбрать язык / Tilni tanlash" }
+]).catch(error => console.error("Bot commands setup error:", error));
+
 bot.on("message", async (msg) => {
+  const chatId = msg.chat.id;
+  const userId = String(msg.from.id);
+  const textMessage = (msg.text || "").trim();
+
+  // Language selection is available to every customer, not only the administrator.
+  if (textMessage === "/start" || textMessage === "/language" || textMessage === "/lang") {
+    const saved = await pool.query("SELECT language FROM customer_settings WHERE customer_id=$1", [userId]);
+    const current = saved.rows[0]?.language || "ru";
+    const prompt = languageText(current, "Выберите язык VIP HOUSE:", "VIP HOUSE tilini tanlang:", "VIP HOUSE тилини танланг:");
+    return bot.sendMessage(chatId, prompt, {
+      reply_markup: { inline_keyboard: [
+        [{ text: "🇷🇺 Русский", callback_data: "lang_ru" }],
+        [{ text: "🇺🇿 O‘zbekcha", callback_data: "lang_uz" }],
+        [{ text: "🇺🇿 Ўзбекча", callback_data: "lang_uzc" }]
+      ] }
+    });
+  }
+
   if (!isAdmin(msg.from.id)) return;
 
-  const chatId = msg.chat.id;
   const state = states[chatId];
-
-  if (msg.text === "/start") return;
 
   if (msg.text === "🟢 Приём ВКЛ") {
     await setSetting("accepting", "true");
