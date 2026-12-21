@@ -3,86 +3,249 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VIP HOUSE</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- background:#101010;
- color:#fff;
- font-family:Arial,sans-serif;
-}
-header{
- text-align:center;
- padding:35px 15px;
- background:#191919;
- border-bottom:1px solid #b99550;
-}
-.logo{
- color:#d9b568;
- font-size:38px;
- font-weight:bold;
- letter-spacing:5px;
-}
-select{
- margin-top:22px;
- padding:12px 18px;
- background:#222;
- color:white;
- border:1px solid #b99550;
- border-radius:8px;
- font-size:16px;
-}
-main{
- text-align:center;
- padding:90px 20px;
- min-height:430px;
-}
-h2{color:#d9b568;font-size:29px}
-p{color:#aaa;line-height:1.7}
-footer{
- text-align:center;
- padding:30px;
- color:#888;
- border-top:1px solid #333;
-}
+body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px 16px;background:#181818;border-bottom:1px solid #b99550;text-align:center}
+.logo{font-size:34px;font-weight:900;letter-spacing:5px;color:#d9b568}
+.sub{color:#aaa;font-size:12px;margin-top:7px;letter-spacing:2px}
+select,input{background:#222;color:white;border:1px solid #b99550;border-radius:9px;padding:12px;font-size:15px}
+header select{margin-top:18px}
+.hero{text-align:center;padding:45px 15px 30px}
+.hero h1{color:#d9b568;font-size:27px}
+.hero p{color:#aaa}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+button{cursor:pointer;border:0;border-radius:9px;padding:12px 18px;font-weight:bold}
+.gold{background:linear-gradient(135deg,#e5c77c,#a77a2d);color:#111}
+.dark{background:#252525;color:#fff;border:1px solid #555}
+.search{display:block;width:calc(100% - 30px);max-width:650px;margin:15px auto}
+.categories{display:flex;gap:8px;overflow-x:auto;padding:12px 15px}
+.categories button{white-space:nowrap}
+.categories .active{background:#d9b568;color:#111}
+h2{color:#d9b568;text-align:center;margin:25px 0}
+#products{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;padding:15px;max-width:1000px;margin:auto}
+.product{background:#1d1d1d;border:1px solid #393126;border-radius:13px;overflow:hidden}
+.product img{width:100%;height:155px;object-fit:contain;background:#151515}
+.placeholder{height:155px;display:grid;place-items:center;color:#d9b568;font-size:42px;background:#171717}
+.info{padding:12px}
+.info h3{font-size:16px;margin:3px 0 9px}
+.info p{color:#aaa;font-size:12px;line-height:1.5}
+.price{color:#e5c77c;font-size:17px;font-weight:bold;margin:12px 0}
+.add{width:100%;background:#d9b568;color:#111}
+#cart{position:fixed;bottom:15px;right:15px;background:#d9b568;color:#111;border-radius:30px;padding:15px 20px;z-index:5;box-shadow:0 4px 20px #000}
+footer{text-align:center;padding:35px;color:#888;border-top:1px solid #333;margin-top:35px}
+#modal{display:none;position:fixed;inset:0;background:#000c;z-index:10;padding:20px;overflow:auto}
+.panel{background:#202020;border:1px solid #b99550;border-radius:15px;padding:20px;max-width:500px;margin:35px auto}
+.cartitem{padding:12px 0;border-bottom:1px solid #444}
+.empty{text-align:center;color:#aaa;padding:30px}
 </style>
 </head>
 <body>
 <header>
 <div class="logo">VIP HOUSE</div>
-<select id="lang" onchange="changeLang()">
+<div class="sub">PREMIUM TECHNOLOGY STORE</div>
+<select id="lang">
 <option value="ru">Русский</option>
 <option value="uz">O‘zbekcha</option>
 <option value="uzc">Ўзбекча</option>
 </select>
 </header>
-<main>
-<h2 id="welcome">Добро пожаловать в VIP HOUSE</h2>
-<p id="description">Добро пожаловать на официальный сайт VIP HOUSE.</p>
-</main>
-<footer>VIP HOUSE © 2026</footer>
+
+<section class="hero">
+<h1 id="welcome">Добро пожаловать в VIP HOUSE</h1>
+<p id="description">Премиальная техника. Качество и стиль.</p>
+<div class="actions">
+<button class="gold" onclick="loadProducts()" id="refresh">Обновить каталог</button>
+</div>
+</section>
+
+<input class="search" id="search" placeholder="Поиск товаров..." oninput="render()">
+
+<div class="categories" id="categories"></div>
+<h2 id="catalogTitle">НАШ КАТАЛОГ</h2>
+<div id="products"><p class="empty">Загрузка товаров...</p></div>
+
+<button id="cart" onclick="showCart()">🛒 <span id="cartCount">0</span></button>
+
+<div id="modal">
+<div class="panel">
+<h2 id="cartTitle">Корзина</h2>
+<div id="cartItems"></div>
+<div id="total"></div>
+<button class="gold" onclick="copyOrder()" id="orderBtn">Скопировать заказ</button>
+<button class="dark" onclick="closeCart()" id="closeBtn">Закрыть</button>
+</div>
+</div>
+
+<footer>VIP HOUSE © 2026<br><br>Premium technology store</footer>
+
 <script>
 const words={
 ru:{
 welcome:"Добро пожаловать в VIP HOUSE",
-description:"Добро пожаловать на официальный сайт VIP HOUSE."
+description:"Премиальная техника. Качество и стиль.",
+catalog:"НАШ КАТАЛОГ",search:"Поиск товаров...",
+all:"Все товары",categories:["Смартфоны","Наушники","Часы","Ноутбуки"],
+add:"Добавить в корзину",cart:"Корзина",empty:"Товаров пока нет",
+close:"Закрыть",order:"Скопировать заказ",added:"Добавлено!",
+loading:"Загрузка товаров...",error:"Не удалось загрузить товары.",
+noResults:"Товары не найдены",refresh:"Обновить каталог",
+sum:"Итого",copied:"Заказ скопирован! Отправьте его продавцу в Telegram.",
+unit:"сум"
 },
 uz:{
 welcome:"VIP HOUSE ga xush kelibsiz",
-description:"VIP HOUSE rasmiy saytiga xush kelibsiz."
+description:"Premium texnika. Sifat va uslub.",
+catalog:"MAHSULOTLARIMIZ",search:"Mahsulot qidirish...",
+all:"Barcha mahsulotlar",categories:["Smartfonlar","Quloqchinlar","Soatlar","Noutbuklar"],
+add:"Savatga qo‘shish",cart:"Savatcha",empty:"Hozircha mahsulot yo‘q",
+close:"Yopish",order:"Buyurtmani nusxalash",added:"Qo‘shildi!",
+loading:"Mahsulotlar yuklanmoqda...",error:"Mahsulotlarni yuklab bo‘lmadi.",
+noResults:"Mahsulot topilmadi",refresh:"Katalogni yangilash",
+sum:"Jami",copied:"Buyurtma nusxalandi! Uni Telegram orqali sotuvchiga yuboring.",
+unit:"so‘m"
 },
 uzc:{
 welcome:"VIP HOUSE га хуш келибсиз",
-description:"VIP HOUSE расмий сайтига хуш келибсиз."
+description:"Премиум техника. Сифат ва услуб.",
+catalog:"МАҲСУЛОТЛАРИМИЗ",search:"Маҳсулот қидириш...",
+all:"Барча маҳсулотлар",categories:["Смартфонлар","Қулоқчинлар","Соатлар","Ноутбуклар"],
+add:"Саватга қўшиш",cart:"Саватча",empty:"Ҳозирча маҳсулот йўқ",
+close:"Ёпиш",order:"Буюртмани нусхалаш",added:"Қўшилди!",
+loading:"Маҳсулотлар юкланмоқда...",error:"Маҳсулотларни юклаб бўлмади.",
+noResults:"Маҳсулот топилмади",refresh:"Каталогни янгилаш",
+sum:"Жами",copied:"Буюртма нусхаланди! Уни Telegram орқали сотувчига юборинг.",
+unit:"сўм"
 }
 };
-function changeLang(){
-const l=document.getElementById("lang").value;
-document.getElementById("welcome").textContent=words[l].welcome;
-document.getElementById("description").textContent=words[l].description;
+
+let lang="ru",products=[],cart=[],category="all";
+
+function t(key){return words[lang][key]}
+function money(n){return Number(n).toLocaleString("ru-RU")+" "+t("unit")}
+
+function setLanguage(){
+lang=document.getElementById("lang").value;
+document.getElementById("welcome").textContent=t("welcome");
+document.getElementById("description").textContent=t("description");
+document.getElementById("catalogTitle").textContent=t("catalog");
+document.getElementById("search").placeholder=t("search");
+document.getElementById("cartTitle").textContent=t("cart");
+document.getElementById("closeBtn").textContent=t("close");
+document.getElementById("orderBtn").textContent=t("order");
+document.getElementById("refresh").textContent=t("refresh");
+renderCategories();
+render();
 }
+
+function renderCategories(){
+let names=products.length?[...new Set(products.map(p=>p.category))]:[];
+let box=document.getElementById("categories");
+box.innerHTML=`<button class="${category==="all"?"active":"dark"}" onclick="chooseCategory('all')">${t("all")}</button>`+
+names.map(c=>`<button class="${category===c?"active":"dark"}" onclick="chooseCategory('${escapeAttr(c)}')">${escapeHTML(c)}</button>`).join("");
+}
+
+function chooseCategory(c){category=c;renderCategories();render()}
+
+function escapeHTML(s){
+return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function escapeAttr(s){return String(s).replace(/['"\\]/g,"")}
+
+function photoSource(value){
+if(!value)return "";
+if(value.startsWith("http://")||value.startsWith("https://")||value.startsWith("data:image/"))return value;
+return "";
+}
+
+async function loadProducts(){
+document.getElementById("products").innerHTML=`<p class="empty">${t("loading")}</p>`;
+try{
+let response=await fetch("/api/products");
+if(!response.ok)throw new Error();
+products=await response.json();
+renderCategories();
+render();
+}catch(e){
+document.getElementById("products").innerHTML=`<p class="empty">${t("error")}</p>`;
+}
+}
+
+function render(){
+let q=document.getElementById("search").value.toLowerCase();
+let list=products.filter(p=>
+(category==="all"||p.category===category)&&
+(p.name||"").toLowerCase().includes(q)
+);
+let box=document.getElementById("products");
+if(!list.length){box.innerHTML=`<p class="empty">${products.length?t("noResults"):t("empty")}</p>`;return}
+box.innerHTML=list.map(p=>{
+let src=photoSource(p.photo);
+return `<article class="product">
+${src?`<img src="${escapeAttr(src)}" alt="${escapeHTML(p.name)}" onerror="this.outerHTML='<div class=placeholder>VIP</div>'">`:`<div class="placeholder">VIP</div>`}
+<div class="info">
+<h3>${escapeHTML(p.name)}</h3>
+<p>${escapeHTML(p.description||"")}</p>
+<div class="price">${money(p.price)}</div>
+<button class="add" onclick="addCart(${Number(p.id)})">${t("add")}</button>
+</div></article>`;
+}).join("");
+}
+
+function addCart(id){
+let p=products.find(x=>Number(x.id)===id);
+if(!p)return;
+let item=cart.find(x=>Number(x.id)===id);
+if(item)item.qty++;
+else cart.push({...p,qty:1});
+updateCart();
+}
+
+function updateCart(){
+document.getElementById("cartCount").textContent=cart.reduce((s,p)=>s+p.qty,0);
+}
+
+function showCart(){
+document.getElementById("modal").style.display="block";
+let box=document.getElementById("cartItems");
+if(!cart.length)box.innerHTML=`<div class="empty">${t("empty")}</div>`;
+else box.innerHTML=cart.map(p=>`
+<div class="cartitem">
+<b>${escapeHTML(p.name)}</b><br>
+${money(p.price)} × ${p.qty}
+<button class="dark" onclick="removeItem(${Number(p.id)})">−</button>
+<button class="dark" onclick="addCart(${Number(p.id)})">+</button>
+</div>`).join("");
+let total=cart.reduce((s,p)=>s+Number(p.price)*p.qty,0);
+document.getElementById("total").innerHTML=`<h3>${t("sum")}: ${money(total)}</h3>`;
+}
+
+function removeItem(id){
+let p=cart.find(x=>Number(x.id)===id);
+if(p){p.qty--;if(p.qty<=0)cart=cart.filter(x=>Number(x.id)!==id)}
+updateCart();showCart();
+}
+
+function closeCart(){document.getElementById("modal").style.display="none"}
+
+async function copyOrder(){
+if(!cart.length)return;
+let text="VIP HOUSE — заказ\n\n"+cart.map(p=>
+p.name+" × "+p.qty+" — "+money(Number(p.price)*p.qty)
+).join("\n")+"\n\n"+t("sum")+": "+money(cart.reduce((s,p)=>s+Number(p.price)*p.qty,0));
+try{
+await navigator.clipboard.writeText(text);
+alert(t("copied"));
+}catch(e){
+prompt("Скопируйте заказ:",text);
+}
+}
+
+document.getElementById("lang").addEventListener("change",setLanguage);
+loadProducts();
+setLanguage();
 </script>
 </body>
 </html>
