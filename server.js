@@ -118,6 +118,12 @@ async function init() {
       value TEXT NOT NULL
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS customer_settings (
+      customer_id TEXT PRIMARY KEY,
+      language TEXT NOT NULL DEFAULT 'ru'
+    )
+  `);
 
   await pool.query(`
     INSERT INTO shop_settings(key,value)
@@ -286,17 +292,50 @@ async function orderKeyboard(orderId) {
 }
 
 bot.onText(/\/start/, async (msg) => {
-  if (isAdmin(msg.from.id)) {
-    return adminMenu(msg.chat.id);
+  if (isAdmin(msg.from.id)) return adminMenu(msg.chat.id);
+  try {
+    const saved = await pool.query("SELECT language FROM customer_settings WHERE customer_id=$1", [String(msg.from.id)]);
+    const language = saved.rows[0]?.language || "ru";
+    const welcome = languageText(
+      language,
+      "Добро пожаловать в VIP HOUSE! Откройте магазин через кнопку меню. Чтобы изменить язык, отправьте /language.",
+      "VIP HOUSE ga xush kelibsiz! Do‘konni menyu tugmasi orqali oching. Tilni o‘zgartirish uchun /language yuboring.",
+      "VIP HOUSE га хуш келибсиз! Дўконни меню тугмаси орқали очинг. Тилни ўзгартириш учун /language юборинг."
+    );
+    await bot.sendMessage(msg.chat.id, welcome);
+  } catch (error) {
+    console.error("Customer start error:", error);
+    await bot.sendMessage(msg.chat.id, "Добро пожаловать в VIP HOUSE!");
   }
+});
 
-  bot.sendMessage(
-    msg.chat.id,
-    "Добро пожаловать в VIP HOUSE! Откройте магазин через кнопку меню."
-  );
+bot.onText(/\/language/, async (msg) => {
+  if (isAdmin(msg.from.id)) return;
+  await bot.sendMessage(msg.chat.id, "Выберите язык / Tilni tanlang / Тилни танланг:", {
+    reply_markup: { inline_keyboard: [
+      [{ text: "Русский", callback_data: "lang_ru" }],
+      [{ text: "O‘zbekcha (lotin)", callback_data: "lang_uz" }],
+      [{ text: "Ўзбекча (кирилл)", callback_data: "lang_uzc" }]
+    ]}
+  });
 });
 
 bot.on("callback_query", async (query) => {
+  if (String(query.data || "").startsWith("lang_")) {
+    const language = query.data.slice(5);
+    if (["ru", "uz", "uzc"].includes(language)) {
+      await pool.query(
+        `INSERT INTO customer_settings(customer_id,language) VALUES($1,$2)
+         ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`,
+        [String(query.from.id), language]
+      );
+      const confirmation = languageText(language, "Язык изменён на русский.", "Til o‘zbekcha (lotin) ga o‘zgartirildi.", "Тил ўзбекча (кирилл) га ўзгартирилди.");
+      await bot.answerCallbackQuery(query.id, { text: confirmation });
+      await bot.sendMessage(query.message.chat.id, confirmation);
+    }
+    return;
+  }
+
   if (!isAdmin(query.from.id)) {
     return bot.answerCallbackQuery(query.id, {
       text: "Нет доступа"
@@ -536,6 +575,25 @@ bot.on("message", async (msg) => {
       chatId,
       `Реквизиты сохранены для заказа #${orderId}. Таймер: ${minutes} минут.`
     );
+  }
+});
+
+// Сохранение языка пользователя из Telegram Mini App для сообщений бота
+app.post("/api/user/language", async (req, res) => {
+  try {
+    const user = verifyTelegram(req.body.initData);
+    const language = ["ru", "uz", "uzc"].includes(req.body.language) ? req.body.language : null;
+    if (!user || !user.id) return res.status(401).json({ error: "Telegram authorization failed" });
+    if (!language) return res.status(400).json({ error: "Unsupported language" });
+    await pool.query(
+      `INSERT INTO customer_settings(customer_id,language) VALUES($1,$2)
+       ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`,
+      [String(user.id), language]
+    );
+    return res.json({ ok: true, language });
+  } catch (error) {
+    console.error("Language save error:", error);
+    return res.status(500).json({ error: "Could not save language" });
   }
 });
 
