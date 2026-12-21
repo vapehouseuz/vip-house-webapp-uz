@@ -111,6 +111,7 @@ async function init() {
     )
   `);
 
+  await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_details TEXT");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS shop_settings (
       key TEXT PRIMARY KEY,
