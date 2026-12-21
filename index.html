@@ -1,4 +1,4 @@
-
+  
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -59,6 +59,7 @@ footer{text-align:center;padding:35px;color:#888;border-top:1px solid #333;margi
 <p id="description">Премиальная техника. Качество и стиль.</p>
 <div class="actions">
 <button class="gold" onclick="loadProducts()" id="refresh">Обновить каталог</button>
+<button class="dark" onclick="showSavedOrder()" id="myOrderBtn" style="display:none">Мой заказ</button>
 </div>
 </section>
 
@@ -154,7 +155,12 @@ unit:"сўм"
 }
 };
 
+const orderWords = {"ru": {"myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
+
 let lang="ru",products=[],cart=[],category="all";
+let currentOrderId=null;
+let orderPollTimer=null;
+const LAST_ORDER_KEY="viphouse_last_order_id";
 
 function t(key){return words[lang][key]}
 function money(n){return Number(n).toLocaleString("ru-RU")+" "+t("unit")}
@@ -169,6 +175,7 @@ document.getElementById("cartTitle").textContent=t("cart");
 document.getElementById("closeCartBtn").textContent=t("close");
 document.getElementById("checkoutBtn").textContent=t("checkout");
 document.getElementById("refresh").textContent=t("refresh");
+if(document.getElementById("myOrderBtn")) document.getElementById("myOrderBtn").textContent=orderWords[lang].myOrder;
 renderCategories();
 render();
 }
@@ -273,141 +280,158 @@ function showCheckout(){
   document.getElementById("checkoutBtn").style.display="none";
 }
 
+
+function telegramApp(){return window.Telegram?.WebApp||null}
+function orderText(key){return orderWords[document.getElementById("lang").value] [key] || key}
+
+function ensureOrderPanel(){
+  let panel=document.getElementById("orderStatusPanel");
+  if(panel)return panel;
+  panel=document.createElement("div");
+  panel.id="orderStatusPanel";
+  panel.style.cssText="position:fixed;inset:0;background:#080808;color:white;z-index:99999;padding:22px;overflow:auto;font-family:Arial";
+  document.body.appendChild(panel);
+  return panel;
+}
+function showSavedOrder(){
+  const id=currentOrderId||localStorage.getItem(LAST_ORDER_KEY);
+  if(!id){alert(orderText("loadFail"));return}
+  currentOrderId=String(id);
+  const panel=ensureOrderPanel();
+  panel.style.display="block";
+  refreshOrder().catch(()=>{});
+}
+function renderOrderPanel(order){
+  const panel=ensureOrderPanel();
+  panel.style.display="block";
+  const statusLabels={
+    queued:orderText("queued"),waiting_payment:orderText("waiting"),
+    expired:orderText("expired"),cancelled:orderText("cancelled"),
+    receipt_sent:orderText("receiptSent"),paid:orderText("paid")
+  };
+  panel.innerHTML=`
+    <h2 style="color:#d6b45a">VIP HOUSE</h2>
+    <h3>${orderText("orderTitle")}${escapeHTML(order.id)}</h3>
+    <p id="orderStatusText"></p>
+    <div id="paymentInfo"></div>
+    <button id="closeOrderPanel" style="padding:13px;background:#333;color:white;border:1px solid #777;border-radius:8px">${orderText("close")}</button>
+  `;
+  panel.querySelector("#orderStatusText").textContent=statusLabels[order.status]||("Статус: "+order.status);
+  const info=panel.querySelector("#paymentInfo");
+  if(order.status==="waiting_payment"){
+    const left=Math.max(0,Math.floor((new Date(order.expiresAt).getTime()-Date.now())/1000));
+    const details=order.paymentDetails||"";
+    info.innerHTML=`
+      <h3>${orderText("amount")}: ${Number(order.paymentAmount).toLocaleString("ru-RU")} сум</h3>
+      <p style="color:#e5c56a;font-size:22px">${orderText("remaining")}: <span id="orderCountdown">${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}</span></p>
+      <h3>${orderText("details")}:</h3>
+      <pre id="paymentDetailsText" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#191919;padding:13px;border-radius:8px"></pre>
+      <button id="copyPaymentBtn" style="padding:13px;background:#d6b45a;border:0;border-radius:8px;margin:6px 0">${orderText("copy")}</button>
+      <div style="margin-top:18px">
+        <input id="receiptFile" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;margin:8px 0">
+        <button id="sendReceiptBtn" style="padding:13px;background:#d6b45a;border:0;border-radius:8px;width:100%">${orderText("sendReceipt")}</button>
+      </div>`;
+    info.querySelector("#paymentDetailsText").textContent=details||orderText("detailsMissing");
+    info.querySelector("#copyPaymentBtn").addEventListener("click",async()=>{
+      try{
+        if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(details);
+        else{
+          const area=document.createElement("textarea");area.value=details;document.body.appendChild(area);
+          area.select();document.execCommand("copy");area.remove();
+        }
+        alert(orderText("copiedDetails"));
+      }catch(e){alert(orderText("loadFail"))}
+    });
+    info.querySelector("#sendReceiptBtn").addEventListener("click",uploadReceipt);
+  }
+  panel.querySelector("#closeOrderPanel").addEventListener("click",()=>{panel.style.display="none"});
+  document.getElementById("myOrderBtn").style.display="inline-block";
+}
+async function refreshOrder(){
+  const tg=telegramApp();
+  if(!tg?.initData||!currentOrderId)return;
+  const r=await fetch("/api/orders/"+encodeURIComponent(currentOrderId)+"/status",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({initData:tg.initData})
+  });
+  const result=await r.json();
+  if(!r.ok)throw new Error(result.error||orderText("loadFail"));
+  renderOrderPanel(result.order);
+  if(["expired","cancelled","paid"].includes(result.order.status)){
+    if(orderPollTimer){clearInterval(orderPollTimer);orderPollTimer=null}
+  }
+  return result.order.status;
+}
+async function uploadReceipt(){
+  const input=document.getElementById("receiptFile");
+  const file=input?.files?.[0];
+  if(!file){alert(orderText("chooseReceipt"));return}
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){
+    alert("Выберите JPG, PNG или WEBP до 5 МБ.");return;
+  }
+  const button=document.getElementById("sendReceiptBtn");
+  button.disabled=true;button.textContent=orderText("receiptUploading");
+  try{
+    const base64=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");
+      reader.onerror=reject;reader.readAsDataURL(file);
+    });
+    const tg=telegramApp();
+    const response=await fetch("/api/orders/"+encodeURIComponent(currentOrderId)+"/receipt",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({initData:tg.initData,image:base64,mimeType:file.type})
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||orderText("receiptFail"));
+    alert(orderText("receiptOk"));
+    await refreshOrder();
+  }catch(e){alert(e.message||orderText("receiptFail"))}
+  finally{
+    const b=document.getElementById("sendReceiptBtn");
+    if(b){b.disabled=false;b.textContent=orderText("sendReceipt")}
+  }
+}
+async function restoreLastOrder(){
+  const saved=localStorage.getItem(LAST_ORDER_KEY);
+  if(!saved)return;
+  currentOrderId=saved;
+  document.getElementById("myOrderBtn").style.display="inline-block";
+  try{
+    await refreshOrder();
+    if(orderPollTimer)clearInterval(orderPollTimer);
+    orderPollTimer=setInterval(()=>refreshOrder().catch(console.error),5000);
+  }catch(e){console.warn("Saved order could not be restored:",e.message)}
+}
 async function submitOrder(){
   const name=document.getElementById("customerName").value.trim();
   const phone=document.getElementById("customerPhone").value.trim();
   const address=document.getElementById("customerAddress").value.trim();
-  const tg=window.Telegram?.WebApp;
-  const lang=document.getElementById("lang").value;
-
-  if(!name || !phone || !address){
-    alert("Заполните все поля");
-    return;
-  }
-
-  if(!tg || !tg.initData){
-    alert("Откройте магазин через Telegram");
-    return;
-  }
-
+  const tg=telegramApp();
+  const selectedLanguage=document.getElementById("lang").value;
+  if(!name||!phone||!address){alert("Заполните все поля");return}
+  if(!tg||!tg.initData){alert("Откройте магазин через Telegram");return}
   const button=document.getElementById("submitOrderBtn");
-  button.disabled=true;
-  button.textContent="Отправка...";
-
+  button.disabled=true;button.textContent="Отправка...";
   try{
     const response=await fetch("/api/orders",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        initData:tg.initData,
-        name,
-        phone,
-        address,
-        language:lang,
-        items:cart.map(p=>({id:p.id,qty:p.qty}))
-      })
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({initData:tg.initData,name,phone,address,language:selectedLanguage,
+        items:cart.map(p=>({id:p.id,qty:p.qty}))})
     });
-
     const data=await response.json();
-
-    if(!response.ok){
-      throw new Error(data.error || "Ошибка оформления заказа");
-    }
-
-    cart=[];
-    updateCart();
-    closeCart();
-
-    let panel=document.getElementById("orderStatusPanel");
-
-    if(!panel){
-      panel=document.createElement("div");
-      panel.id="orderStatusPanel";
-      panel.style.cssText=
-        "position:fixed;inset:0;background:#080808;color:white;z-index:99999;padding:25px;overflow:auto;font-family:Arial";
-      document.body.appendChild(panel);
-    }
-
-    panel.style.display="block";
-
-    panel.innerHTML=`
-      <h2 style="color:#d6b45a">VIP HOUSE</h2>
-      <h3>Заказ №${data.orderId}</h3>
-      <p id="orderStatusText">Ожидаем реквизиты для оплаты...</p>
-      <div id="paymentInfo"></div>
-      <button onclick="document.getElementById('orderStatusPanel').style.display='none'"
-        style="padding:14px;background:#d6b45a;border:0;border-radius:8px">
-        Закрыть
-      </button>
-    `;
-
-    async function refreshOrder(){
-      const r=await fetch("/api/orders/"+data.orderId+"/status",{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({initData:tg.initData})
-      });
-
-      const result=await r.json();
-
-      if(!r.ok) throw new Error(result.error || "Ошибка загрузки заказа");
-
-      const order=result.order;
-      const status=document.getElementById("orderStatusText");
-      const info=document.getElementById("paymentInfo");
-
-      if(order.status==="waiting_payment"){
-        status.textContent="Ожидается оплата";
-
-        const left=Math.max(0,Math.floor(
-          (new Date(order.expiresAt).getTime()-Date.now())/1000
-        ));
-
-        info.innerHTML=`
-          <h3>К оплате: ${Number(order.paymentAmount).toLocaleString("ru-RU")} сум</h3>
-          <p style="color:#e5c56a;font-size:22px">
-            Осталось: ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}
-          </p>
-          <h3>Реквизиты для оплаты:</h3>
-          <p style="white-space:pre-wrap;overflow-wrap:anywhere">${String(order.paymentDetails || "Реквизиты ещё не добавлены").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</p>
-        `;
-      }else if(order.status==="queued"){
-        status.textContent="Заказ принят. Ожидаем реквизиты от администратора.";
-        info.innerHTML="";
-      }else if(order.status==="expired"){
-        status.textContent="Время оплаты истекло. Свяжитесь с магазином.";
-        info.innerHTML="";
-      }else{
-        status.textContent="Статус заказа: "+order.status;
-        info.innerHTML="";
-      }
-
-      return order.status;
-    }
-
+    if(!response.ok)throw new Error(data.error||"Ошибка оформления заказа");
+    cart=[];updateCart();closeCart();
+    currentOrderId=String(data.orderId);
+    localStorage.setItem(LAST_ORDER_KEY,currentOrderId);
+    document.getElementById("myOrderBtn").style.display="inline-block";
     await refreshOrder();
-
-    if(window.orderStatusTimer) clearInterval(window.orderStatusTimer);
-
-    window.orderStatusTimer=setInterval(async()=>{
-      try{
-        const status=await refreshOrder();
-
-        if(["expired","cancelled","paid"].includes(status)){
-          clearInterval(window.orderStatusTimer);
-        }
-      }catch(e){
-        console.error(e);
-      }
-    },5000);
-
-  }catch(error){
-    alert(error.message);
-  }finally{
-    button.disabled=false;
-    button.textContent="Подтвердить заказ";
-  }
+    if(orderPollTimer)clearInterval(orderPollTimer);
+    orderPollTimer=setInterval(()=>refreshOrder().catch(console.error),5000);
+  }catch(error){alert(error.message)}
+  finally{button.disabled=false;button.textContent="Подтвердить заказ"}
 }
+
 document.getElementById("lang").addEventListener("change",setLanguage);
 loadProducts();
 setLanguage();
@@ -415,6 +439,7 @@ if (window.Telegram && window.Telegram.WebApp) {
   window.Telegram.WebApp.ready();
   window.Telegram.WebApp.expand();
 }
+restoreLastOrder();
 </script>
 </body>
 </html>
