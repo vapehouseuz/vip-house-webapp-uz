@@ -63,6 +63,25 @@ footer{text-align:center;padding:35px 15px;color:#8e8980;border-top:1px solid va
 .empty{text-align:center;color:#aaa;padding:30px}
 @media(min-width:700px){.hero{max-width:900px;margin:25px auto 22px;padding:58px 24px}.hero p{font-size:16px}#products{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;padding-left:22px;padding-right:22px}.product img,.placeholder{height:220px}.info{padding:17px}}
 @media(max-width:380px){.logo{letter-spacing:4px}.hero{padding:35px 14px}.product img,.placeholder{height:145px}.info{padding:11px}}
+
+.order-shell{max-width:520px;margin:18px auto;animation:orderRise .55s cubic-bezier(.2,.8,.2,1)}
+.order-brand{text-align:center;color:var(--gold);font-size:28px;font-weight:900;letter-spacing:5px;margin:18px 0 30px;text-shadow:0 0 24px rgba(228,196,119,.25)}
+.order-brand small{display:block;font-size:9px;letter-spacing:4px;color:#9b8961;margin-top:8px}
+.order-mark{display:inline-grid;place-items:center;width:48px;height:48px;border:1px solid #b9944e;border-radius:50%;font-size:23px;margin-bottom:12px;box-shadow:0 0 25px rgba(228,196,119,.2)}
+.order-card{border:1px solid rgba(228,196,119,.48);border-radius:24px;padding:23px;background:linear-gradient(145deg,rgba(34,35,40,.98),rgba(13,14,18,.98));box-shadow:0 25px 65px rgba(0,0,0,.5)}
+.order-kicker{color:#a99a7b;font-size:10px;letter-spacing:3px;text-transform:uppercase}
+.order-card h2{text-align:left;margin:10px 0 17px;font-size:25px}
+.order-status-pill{display:flex;align-items:center;gap:10px;border:1px solid rgba(228,196,119,.2);border-radius:14px;padding:13px;background:rgba(228,196,119,.07);line-height:1.45}
+.pulse-dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(228,196,119,.5);animation:orderPulse 1.8s infinite;flex:none}
+.order-steps{display:flex;justify-content:space-between;gap:5px;margin:22px 0 18px;position:relative}
+.order-steps:before{content:"";position:absolute;left:12%;right:12%;top:13px;height:1px;background:#514735}
+.step{position:relative;z-index:1;display:flex;align-items:center;flex-direction:column;gap:7px;color:#777;font-size:10px;text-align:center;flex:1}
+.step i{font-style:normal;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#292a2e;border:1px solid #5b513f;color:#a99a7b}
+.step.active{color:var(--gold)}.step.active i{background:linear-gradient(135deg,#f0d58e,#ae8036);color:#17120a;border-color:#f0d58e}
+.order-payment{margin-top:18px}.order-payment h3{font-size:18px}
+.order-payment button{margin-top:8px}.order-close{width:100%;margin-top:18px;background:#24262b;color:#eee;border:1px solid #514c42}
+@keyframes orderRise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes orderPulse{70%{box-shadow:0 0 0 9px rgba(228,196,119,0)}100%{box-shadow:0 0 0 0 rgba(228,196,119,0)}}
 </style>
 </head>
 <body>
@@ -115,8 +134,20 @@ footer{text-align:center;padding:35px 15px;color:#8e8980;border-top:1px solid va
         required
         style="width:100%;padding:14px;margin:7px 0">
 
+      <label id="regionLabel" for="customerRegion" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Регион доставки</label>
+      <select id="customerRegion" required style="width:100%;padding:14px;margin:7px 0;background:#111318">
+        <option value="">Выберите регион</option>
+        <option>Республика Каракалпакстан</option><option>Андижанская область</option>
+        <option>Бухарская область</option><option>Джизакская область</option>
+        <option>Кашкадарьинская область</option><option>Навоийская область</option>
+        <option>Наманганская область</option><option>Самаркандская область</option>
+        <option>Сурхандарьинская область</option><option>Сырдарьинская область</option>
+        <option>Ташкентская область</option><option>Ферганская область</option>
+        <option>Хорезмская область</option><option>город Ташкент</option>
+      </select>
+
       <textarea id="customerAddress"
-        placeholder="Адрес доставки"
+        placeholder="Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)"
         required
         style="width:100%;padding:14px;margin:7px 0"></textarea>
 
@@ -187,6 +218,14 @@ const LAST_ORDER_KEY="viphouse_last_order_id";
 function t(key){return words[lang][key]}
 function money(n){return Number(n).toLocaleString("ru-RU")+" "+t("unit")}
 
+async function syncBotLanguage(){
+  const tg=telegramApp();
+  if(!tg?.initData)return;
+  try{
+    await fetch("/api/user/language",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({initData:tg.initData,language:lang})});
+  }catch(e){console.warn("Could not sync Telegram bot language",e)}
+}
 function setLanguage(){
 lang=document.getElementById("lang").value;
 document.getElementById("welcome").textContent=t("welcome");
@@ -198,8 +237,23 @@ document.getElementById("closeCartBtn").textContent=t("close");
 document.getElementById("checkoutBtn").textContent=t("checkout");
 document.getElementById("refresh").textContent=t("refresh");
 if(document.getElementById("myOrderBtn")) document.getElementById("myOrderBtn").textContent=orderWords[lang].myOrder;
+const regionNames={
+ru:["Республика Каракалпакстан","Андижанская область","Бухарская область","Джизакская область","Кашкадарьинская область","Навоийская область","Наманганская область","Самаркандская область","Сурхандарьинская область","Сырдарьинская область","Ташкентская область","Ферганская область","Хорезмская область","город Ташкент"],
+uz:["Qoraqalpog‘iston Respublikasi","Andijon viloyati","Buxoro viloyati","Jizzax viloyati","Qashqadaryo viloyati","Navoiy viloyati","Namangan viloyati","Samarqand viloyati","Surxondaryo viloyati","Sirdaryo viloyati","Toshkent viloyati","Farg‘ona viloyati","Xorazm viloyati","Toshkent shahri"],
+uzc:["Қорақалпоғистон Республикаси","Андижон вилояти","Бухоро вилояти","Жиззах вилояти","Қашқадарё вилояти","Навоий вилояти","Наманган вилояти","Самарқанд вилояти","Сурхондарё вилояти","Сирдарё вилояти","Тошкент вилояти","Фарғона вилояти","Хоразм вилояти","Тошкент шаҳри"]
+};
+const region=document.getElementById("customerRegion");
+if(region){
+ const old=region.value; region.innerHTML=`<option value="">${orderWords[lang].chooseRegion}</option>`+
+ regionNames[lang].map((name,i)=>`<option value="${i}">${name}</option>`).join("");
+ if(old)region.value=old;
+}
+document.getElementById("regionLabel").textContent=orderWords[lang].region;
+document.getElementById("customerAddress").placeholder=orderWords[lang].addressHint;
+
 renderCategories();
 render();
+syncBotLanguage();
 }
 
 function renderCategories(){
@@ -263,6 +317,7 @@ let item=cart.find(x=>Number(x.id)===id);
 if(item)item.qty++;
 else cart.push({...p,qty:1});
 updateCart();
+if(document.getElementById("modal").style.display==="block")showCart();
 }
 
 function updateCart(){
@@ -311,7 +366,7 @@ function ensureOrderPanel(){
   if(panel)return panel;
   panel=document.createElement("div");
   panel.id="orderStatusPanel";
-  panel.style.cssText="position:fixed;inset:0;background:#080808;color:white;z-index:99999;padding:22px;overflow:auto;font-family:Arial";
+  panel.style.cssText="position:fixed;inset:0;background:radial-gradient(circle at 80% 5%,rgba(190,145,60,.22),transparent 34%),rgba(5,6,9,.97);backdrop-filter:blur(14px);color:white;z-index:99999;padding:22px 18px;overflow:auto;font-family:Arial;display:none";
   document.body.appendChild(panel);
   return panel;
 }
@@ -320,25 +375,37 @@ function showSavedOrder(){
   if(!id){alert(orderText("loadFail"));return}
   currentOrderId=String(id);
   const panel=ensureOrderPanel();
+  panel.dataset.userClosed="";
   panel.style.display="block";
+  panel.classList.add("order-enter");
   refreshOrder().catch(()=>{});
 }
 function renderOrderPanel(order){
   const panel=ensureOrderPanel();
-  panel.style.display="block";
+  const wasVisible=panel.style.display==="block";
   const statusLabels={
     queued:orderText("queued"),waiting_payment:orderText("waiting"),
     expired:orderText("expired"),cancelled:orderText("cancelled"),
     receipt_sent:orderText("receiptSent"),paid:orderText("paid")
   };
   panel.innerHTML=`
-    <h2 style="color:#d6b45a">VIP HOUSE</h2>
-    <h3>${orderText("orderTitle")}${escapeHTML(order.id)}</h3>
-    <p id="orderStatusText"></p>
-    <div id="paymentInfo"></div>
-    <button id="closeOrderPanel" style="padding:13px;background:#333;color:white;border:1px solid #777;border-radius:8px">${orderText("close")}</button>
+    <div class="order-shell">
+      <div class="order-brand"><span class="order-mark">✦</span><div>VIP HOUSE</div><small>PREMIUM SERVICE</small></div>
+      <div class="order-card">
+        <div class="order-kicker">${orderText("orderDetails")}</div>
+        <h2>${orderText("orderTitle")}${escapeHTML(order.id)}</h2>
+        <div class="order-status-pill"><span class="pulse-dot"></span><span id="orderStatusText"></span></div>
+        <div class="order-steps"><div class="step active"><i>1</i><span>${orderText("created")}</span></div><div class="step"><i>2</i><span>${orderText("paymentStep")}</span></div><div class="step"><i>3</i><span>${orderText("done")}</span></div></div>
+        <div id="paymentInfo" class="order-payment"></div>
+        <button id="closeOrderPanel" class="order-close">${orderText("close")}</button>
+      </div>
+      <div class="order-foot">VIP HOUSE · QUALITY · STYLE · TRUST</div>
+    </div>
   `;
   panel.querySelector("#orderStatusText").textContent=statusLabels[order.status]||("Статус: "+order.status);
+  const stepNodes=panel.querySelectorAll(".step");
+  if(["waiting_payment","receipt_sent","paid"].includes(order.status))stepNodes[1].classList.add("active");
+  if(order.status==="paid")stepNodes[2].classList.add("active");
   const info=panel.querySelector("#paymentInfo");
   if(order.status==="waiting_payment"){
     const left=Math.max(0,Math.floor((new Date(order.expiresAt).getTime()-Date.now())/1000));
@@ -366,7 +433,8 @@ function renderOrderPanel(order){
     });
     info.querySelector("#sendReceiptBtn").addEventListener("click",uploadReceipt);
   }
-  panel.querySelector("#closeOrderPanel").addEventListener("click",()=>{panel.style.display="none"});
+  panel.querySelector("#closeOrderPanel").addEventListener("click",()=>{panel.style.display="none";panel.dataset.userClosed="1"}); 
+  if(!wasVisible && !panel.dataset.userClosed) panel.style.display="block";
   document.getElementById("myOrderBtn").style.display="inline-block";
 }
 async function refreshOrder(){
@@ -428,10 +496,13 @@ async function restoreLastOrder(){
 async function submitOrder(){
   const name=document.getElementById("customerName").value.trim();
   const phone=document.getElementById("customerPhone").value.trim();
-  const address=document.getElementById("customerAddress").value.trim();
+  const streetAddress=document.getElementById("customerAddress").value.trim();
+  const regionSelect=document.getElementById("customerRegion");
+  const regionName=regionSelect.options[regionSelect.selectedIndex]?.text||"";
+  const address=regionName+"; "+streetAddress;
   const tg=telegramApp();
   const selectedLanguage=document.getElementById("lang").value;
-  if(!name||!phone||!address){alert("Заполните все поля");return}
+  if(!name||!phone||!streetAddress||!regionSelect.value){alert(orderText("chooseRegion")+" / "+orderWords[lang].addressHint);return}
   if(!tg||!tg.initData){alert("Откройте магазин через Telegram");return}
   const button=document.getElementById("submitOrderBtn");
   button.disabled=true;button.textContent="Отправка...";
