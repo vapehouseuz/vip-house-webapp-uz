@@ -140,6 +140,28 @@ header{padding:24px 16px 18px}
   .product img, .placeholder { height: 145px !important; min-height: 145px; }
 }
 
+
+/* VIP HOUSE select controls */
+#customerRegion,#customerDistrict{
+  appearance:none;-webkit-appearance:none;
+  color:#f5e7c2 !important;
+  background:linear-gradient(135deg,#17191f,#101115) !important;
+  border:1px solid rgba(218,185,105,.58) !important;
+  border-radius:15px !important;
+  min-height:56px;
+  padding:14px 44px 14px 16px !important;
+  font-size:15px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.18);
+  color-scheme:dark;
+}
+#customerRegion:focus,#customerDistrict:focus{
+  outline:none;border-color:#e8c777 !important;
+  box-shadow:0 0 0 3px rgba(218,185,105,.14),0 8px 20px rgba(0,0,0,.25);
+}
+#customerRegion option,#customerDistrict option{
+  background:#17191f;color:#f5e7c2;padding:12px;
+}
+
 </style>
 </head>
 <body>
@@ -232,7 +254,6 @@ header{padding:24px 16px 18px}
       <label id="addressLabel" for="customerAddress" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Адрес доставки</label>
       <textarea id="customerAddress"
         placeholder="Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)"
-        required
         style="width:100%;padding:14px;margin:7px 0"></textarea>
 
       <button class="gold" onclick="submitOrder()" id="submitOrderBtn">
@@ -292,7 +313,7 @@ unit:"сўм",checkoutTitle:"Буюртмани расмийлаштириш",na
 }
 };
 
-const orderWords = {"ru": {"phone":"Номер телефона","region":"Выберите свой город / регион","chooseRegion":"Выберите свой город / регион","district":"Выберите район","chooseDistrict":"Сначала выберите регион","address":"Адрес доставки","addressHint":"Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)","myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"phone":"Telefon raqami","region":"Shahar yoki viloyatingizni tanlang","chooseRegion":"Shahar yoki viloyatingizni tanlang","district":"Tumaningizni tanlang","chooseDistrict":"Avval viloyatni tanlang","address":"Yetkazib berish manzili","addressHint":"Shahar, ko‘cha, uy, xonadon (masalan: Toshkent, Amir Temur ko‘chasi, 1-uy, 1-xonadon)","myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"phone":"Телефон рақами","region":"Шаҳар ёки вилоятингизни танланг","chooseRegion":"Шаҳар ёки вилоятингизни танланг","district":"Туманингизни танланг","chooseDistrict":"Аввал вилоятни танланг","address":"Етказиб бериш манзили","addressHint":"Шаҳар, кўча, уй, хонадон (масалан: Тошкент, Амир Темур кўчаси, 1-уй, 1-хонадон)","myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
+const orderWords = {"ru": {"phone":"Номер телефона","region":"Выберите свой город / регион","chooseRegion":"Выберите свой город / регион","district":"Выберите район","chooseDistrict":"Сначала выберите регион","address":"Адрес доставки","address":"Адрес доставки","addressHint":"Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)","myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"phone":"Telefon raqami","region":"Shahar yoki viloyatingizni tanlang","chooseRegion":"Shahar yoki viloyatingizni tanlang","district":"Tumaningizni tanlang","chooseDistrict":"Avval viloyatni tanlang","address":"Yetkazib berish manzili","address":"Yetkazib berish manzili","addressHint":"Shahar, ko‘cha, uy, xonadon (masalan: Toshkent, Amir Temur ko‘chasi, 1-uy, 1-xonadon)","myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"phone":"Телефон рақами","region":"Шаҳар ёки вилоятингизни танланг","chooseRegion":"Шаҳар ёки вилоятингизни танланг","district":"Туманингизни танланг","chooseDistrict":"Аввал вилоятни танланг","address":"Етказиб бериш манзили","address":"Етказиб бериш манзили","addressHint":"Шаҳар, кўча, уй, хонадон (масалан: Тошкент, Амир Темур кўчаси, 1-уй, 1-хонадон)","myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
 
 let lang="ru",products=[],cart=[],category="all";
 let currentOrderId=null;
@@ -327,16 +348,37 @@ const districtData = {
   12:["Bog‘ot","Gurlan","Hazorasp","Xonqa","Xiva","Qo‘shko‘pir","Shovot","Tuproqqal’a","Urganch","Yangiariq","Yangibozor"],
   13:["Bektemir","Chilonzor","Yashnobod","Mirobod","Mirzo Ulug‘bek","Olmazor","Sergeli","Shayxontohur","Uchtepa","Yakkasaroy","Yunusobod","Yangihayot"]
 };
+const districtRu={
+ "Denov":"Денов","Termiz":"Термез","Sherobod":"Шерабад","Boysun":"Байсун","Angor":"Ангор",
+ "Qarshi":"Карши","Shahrisabz":"Шахрисабз","Kitob":"Китаб","Samarqand":"Самарканд",
+ "Urgut":"Ургут","Nukus":"Нукус","Buxoro":"Бухара","Andijon":"Андижан","Namangan":"Наманган",
+ "Farg‘ona":"Фергана","Toshkent":"Ташкент","Jizzax":"Джизак","Guliston":"Гулистан",
+ "Navoiy":"Навои","Xiva":"Хива","Urganch":"Ургенч","Kogon":"Каган"
+};
+const districtUzc={
+ "Denov":"Денов","Termiz":"Термиз","Sherobod":"Шеробод","Boysun":"Бойсун","Angor":"Ангор",
+ "Qarshi":"Қарши","Shahrisabz":"Шаҳрисабз","Kitob":"Китоб","Samarqand":"Самарқанд",
+ "Urgut":"Ургут","Nukus":"Нукус","Buxoro":"Бухоро","Andijon":"Андижон","Namangan":"Наманган",
+ "Farg‘ona":"Фарғона","Toshkent":"Тошкент","Jizzax":"Жиззах","Guliston":"Гулистон",
+ "Navoiy":"Навоий","Xiva":"Хива","Urganch":"Урганч","Kogon":"Когон"
+};
+function districtDisplay(name){
+ if(lang==="ru")return districtRu[name]||name;
+ if(lang==="uzc")return districtUzc[name]||name;
+ return name;
+}
 function fillDistricts(){
  const region=document.getElementById("customerRegion");
  const district=document.getElementById("customerDistrict");
+ const previous=district?.value;
  if(!region||!district)return;
  const list=districtData[region.value];
  district.innerHTML=`<option value="">${orderWords[lang].chooseDistrict}</option>`;
  district.disabled=!list;
  (list||[]).forEach(name=>{
-   const option=document.createElement("option");option.value=name;option.textContent=name;district.appendChild(option);
+   const option=document.createElement("option");option.value=name;option.textContent=districtDisplay(name);district.appendChild(option);
  });
+ if(previous && list?.includes(previous))district.value=previous;
 }
 
 function setPromoLanguage(){
@@ -394,6 +436,7 @@ if(region){
 document.getElementById("phoneLabel").textContent=orderWords[lang].phone;
 document.getElementById("regionLabel").textContent=orderWords[lang].region;
 document.getElementById("districtLabel").textContent=orderWords[lang].district;
+document.getElementById("addressLabel").textContent=orderWords[lang].address;
 document.getElementById("customerAddress").placeholder=orderWords[lang].addressHint;
 fillDistricts();
 
@@ -405,17 +448,26 @@ syncBotLanguage();
 document.getElementById("customerRegion")?.addEventListener("change",fillDistricts);
 
 const phoneInput=document.getElementById("customerPhone");
+function formatUzPhone(raw){
+  let digits=String(raw||"").replace(/\D/g,"");
+  if(digits.startsWith("998")) digits=digits.slice(3);
+  digits=digits.slice(0,9);
+  const chunks=[];
+  if(digits.length>0)chunks.push(digits.slice(0,2));
+  if(digits.length>2)chunks.push(digits.slice(2,5));
+  if(digits.length>5)chunks.push(digits.slice(5,7));
+  if(digits.length>7)chunks.push(digits.slice(7,9));
+  return "+998"+(chunks.length?" "+chunks.join(" "):"");
+}
 if(phoneInput){
+  phoneInput.value="+998 ";
   phoneInput.addEventListener("focus",()=>{
     if(!phoneInput.value.trim())phoneInput.value="+998 ";
   });
   phoneInput.addEventListener("input",()=>{
-    let digits=phoneInput.value.replace(/\\D/g,"");
-    if(!digits.startsWith("998"))digits="998"+digits.replace(/^998/,"");
-    phoneInput.value="+998"+(digits.length>3?" "+digits.slice(3,5):"")+
-      (digits.length>5?" "+digits.slice(5,8):"")+
-      (digits.length>8?" "+digits.slice(8,10):"")+
-      (digits.length>10?" "+digits.slice(10,12):"");
+    phoneInput.value=formatUzPhone(phoneInput.value);
+    const end=phoneInput.value.length;
+    try{phoneInput.setSelectionRange(end,end)}catch(e){}
   });
 }
 function renderCategories(){
@@ -665,10 +717,10 @@ async function submitOrder(){
   const regionName=regionSelect.options[regionSelect.selectedIndex]?.text||"";
   const districtSelect=document.getElementById("customerDistrict");
   const districtName=districtSelect?.value||"";
-  const address=regionName+"; "+districtName+"; "+streetAddress;
+  const address=[regionName,districtName,streetAddress].filter(Boolean).join("; ");
   const tg=telegramApp();
   const selectedLanguage=document.getElementById("lang").value;
-  if(!name||!phone||!streetAddress||!regionSelect.value||!districtName){alert(words[lang].chooseFields+" — "+orderWords[lang].chooseRegion+" / "+orderWords[lang].chooseDistrict+" / "+orderWords[lang].addressHint);return}
+  if(!name||phone.replace(/\D/g,"").length!==12||!regionSelect.value||!districtName){alert(words[lang].chooseFields+" — "+orderWords[lang].chooseRegion+" / "+orderWords[lang].chooseDistrict+" / "+orderWords[lang].addressHint);return}
   if(!tg||!tg.initData){alert(words[lang].openTelegram);return}
   const button=document.getElementById("submitOrderBtn");
   button.disabled=true;button.textContent=words[lang].sending;
