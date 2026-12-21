@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VIP HOUSE</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
@@ -70,13 +71,45 @@ footer{text-align:center;padding:35px;color:#888;border-top:1px solid #333;margi
 <button id="cart" onclick="showCart()">🛒 <span id="cartCount">0</span></button>
 
 <div id="modal">
-<div class="panel">
-<h2 id="cartTitle">Корзина</h2>
-<div id="cartItems"></div>
-<div id="total"></div>
-<button class="gold" onclick="copyOrder()" id="orderBtn">Скопировать заказ</button>
-<button class="dark" onclick="closeCart()" id="closeBtn">Закрыть</button>
-</div>
+  <div class="panel">
+    <h2 id="cartTitle">Корзина</h2>
+
+    <div id="cartItems"></div>
+    <div id="total"></div>
+
+    <div id="checkoutForm" style="display:none;margin-top:20px">
+      <h3 id="checkoutTitle">Оформление заказа</h3>
+
+      <input id="customerName"
+        type="text"
+        placeholder="Ваше имя"
+        required
+        style="width:100%;padding:14px;margin:7px 0">
+
+      <input id="customerPhone"
+        type="tel"
+        placeholder="Номер телефона"
+        required
+        style="width:100%;padding:14px;margin:7px 0">
+
+      <textarea id="customerAddress"
+        placeholder="Адрес доставки"
+        required
+        style="width:100%;padding:14px;margin:7px 0"></textarea>
+
+      <button class="gold" onclick="submitOrder()" id="submitOrderBtn">
+        Подтвердить заказ
+      </button>
+    </div>
+
+    <button class="gold" onclick="showCheckout()" id="checkoutBtn">
+      Оформить заказ
+    </button>
+
+    <button class="dark" onclick="closeCart()" id="closeCartBtn">
+      Закрыть
+    </button>
+  </div>
 </div>
 
 <footer>VIP HOUSE © 2026<br><br>Premium technology store</footer>
@@ -230,22 +263,80 @@ updateCart();showCart();
 
 function closeCart(){document.getElementById("modal").style.display="none"}
 
-async function copyOrder(){
-if(!cart.length)return;
-let text="VIP HOUSE — заказ\n\n"+cart.map(p=>
-p.name+" × "+p.qty+" — "+money(Number(p.price)*p.qty)
-).join("\n")+"\n\n"+t("sum")+": "+money(cart.reduce((s,p)=>s+Number(p.price)*p.qty,0));
-try{
-await navigator.clipboard.writeText(text);
-alert(t("copied"));
-}catch(e){
-prompt("Скопируйте заказ:",text);
-}
+function showCheckout(){
+  if(!cart.length){
+    alert("Корзина пуста");
+    return;
+  }
+
+  document.getElementById("checkoutForm").style.display="block";
+  document.getElementById("checkoutBtn").style.display="none";
 }
 
+async function submitOrder(){
+  const name=document.getElementById("customerName").value.trim();
+  const phone=document.getElementById("customerPhone").value.trim();
+  const address=document.getElementById("customerAddress").value.trim();
+
+  if(!name || !phone || !address){
+    alert("Заполните все поля");
+    return;
+  }
+
+  const tg=window.Telegram?.WebApp;
+
+  if(!tg || !tg.initData){
+    alert("Откройте магазин через Telegram");
+    return;
+  }
+
+  const button=document.getElementById("submitOrderBtn");
+  button.disabled=true;
+  button.textContent="Отправка...";
+
+  try{
+    const response=await fetch("/api/orders",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        initData:tg.initData,
+        name:name,
+        phone:phone,
+        address:address,
+        language:document.getElementById("lang").value,
+        items:cart.map(p=>({
+          id:p.id,
+          qty:p.qty
+        }))
+      })
+    });
+
+    const data=await response.json();
+
+    if(!response.ok){
+      throw new Error(data.error || "Ошибка оформления заказа");
+    }
+
+    alert("Заказ №"+data.orderId+" успешно оформлен!");
+
+    cart=[];
+    updateCart();
+    closeCart();
+
+  }catch(error){
+    alert(error.message);
+  }finally{
+    button.disabled=false;
+    button.textContent="Подтвердить заказ";
+  }
+}
 document.getElementById("lang").addEventListener("change",setLanguage);
 loadProducts();
 setLanguage();
+if (window.Telegram && window.Telegram.WebApp) {
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+}
 </script>
 </body>
 </html>
