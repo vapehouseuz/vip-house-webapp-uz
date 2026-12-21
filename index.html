@@ -277,13 +277,13 @@ async function submitOrder(){
   const name=document.getElementById("customerName").value.trim();
   const phone=document.getElementById("customerPhone").value.trim();
   const address=document.getElementById("customerAddress").value.trim();
+  const tg=window.Telegram?.WebApp;
+  const lang=document.getElementById("lang").value;
 
   if(!name || !phone || !address){
     alert("Заполните все поля");
     return;
   }
-
-  const tg=window.Telegram?.WebApp;
 
   if(!tg || !tg.initData){
     alert("Откройте магазин через Telegram");
@@ -300,14 +300,11 @@ async function submitOrder(){
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         initData:tg.initData,
-        name:name,
-        phone:phone,
-        address:address,
-        language:document.getElementById("lang").value,
-        items:cart.map(p=>({
-          id:p.id,
-          qty:p.qty
-        }))
+        name,
+        phone,
+        address,
+        language:lang,
+        items:cart.map(p=>({id:p.id,qty:p.qty}))
       })
     });
 
@@ -317,11 +314,92 @@ async function submitOrder(){
       throw new Error(data.error || "Ошибка оформления заказа");
     }
 
-    alert("Заказ №"+data.orderId+" успешно оформлен!");
-
     cart=[];
     updateCart();
     closeCart();
+
+    let panel=document.getElementById("orderStatusPanel");
+
+    if(!panel){
+      panel=document.createElement("div");
+      panel.id="orderStatusPanel";
+      panel.style.cssText=
+        "position:fixed;inset:0;background:#080808;color:white;z-index:99999;padding:25px;overflow:auto;font-family:Arial";
+      document.body.appendChild(panel);
+    }
+
+    panel.style.display="block";
+
+    panel.innerHTML=`
+      <h2 style="color:#d6b45a">VIP HOUSE</h2>
+      <h3>Заказ №${data.orderId}</h3>
+      <p id="orderStatusText">Ожидаем реквизиты для оплаты...</p>
+      <div id="paymentInfo"></div>
+      <button onclick="document.getElementById('orderStatusPanel').style.display='none'"
+        style="padding:14px;background:#d6b45a;border:0;border-radius:8px">
+        Закрыть
+      </button>
+    `;
+
+    async function refreshOrder(){
+      const r=await fetch("/api/orders/"+data.orderId+"/status",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({initData:tg.initData})
+      });
+
+      const result=await r.json();
+
+      if(!r.ok) throw new Error(result.error || "Ошибка загрузки заказа");
+
+      const order=result.order;
+      const status=document.getElementById("orderStatusText");
+      const info=document.getElementById("paymentInfo");
+
+      if(order.status==="waiting_payment"){
+        status.textContent="Ожидается оплата";
+
+        const left=Math.max(0,Math.floor(
+          (new Date(order.expiresAt).getTime()-Date.now())/1000
+        ));
+
+        info.innerHTML=`
+          <h3>К оплате: ${Number(order.paymentAmount).toLocaleString("ru-RU")} сум</h3>
+          <p style="color:#e5c56a;font-size:22px">
+            Осталось: ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}
+          </p>
+          <h3>Реквизиты для оплаты:</h3>
+          <p style="white-space:pre-wrap;overflow-wrap:anywhere">${String(order.paymentDetails || "Реквизиты ещё не добавлены").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</p>
+        `;
+      }else if(order.status==="queued"){
+        status.textContent="Заказ принят. Ожидаем реквизиты от администратора.";
+        info.innerHTML="";
+      }else if(order.status==="expired"){
+        status.textContent="Время оплаты истекло. Свяжитесь с магазином.";
+        info.innerHTML="";
+      }else{
+        status.textContent="Статус заказа: "+order.status;
+        info.innerHTML="";
+      }
+
+      return order.status;
+    }
+
+    await refreshOrder();
+
+    if(window.orderStatusTimer) clearInterval(window.orderStatusTimer);
+
+    window.orderStatusTimer=setInterval(async()=>{
+      try{
+        const status=await refreshOrder();
+
+        if(["expired","cancelled","paid"].includes(status)){
+          clearInterval(window.orderStatusTimer);
+        }
+      }catch(e){
+        console.error(e);
+      }
+    },5000);
 
   }catch(error){
     alert(error.message);
