@@ -114,6 +114,32 @@ header{padding:24px 16px 18px}
 .promo-dot.active{width:22px;border-radius:8px;background:#e4c477}
 @keyframes promoIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:380px){.promo-slide{padding:17px 13px;gap:12px}.promo-icon{flex-basis:48px;width:48px;height:48px;border-radius:15px;font-size:25px}.promo-copy p{font-size:12px}}
+
+/* Mobile compact layout: keep product cards and images comfortably sized */
+@media (max-width: 699px) {
+  #products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 10px 12px 90px;
+  }
+  .product { border-radius: 15px; }
+  .product img, .placeholder {
+    height: 132px !important;
+    min-height: 132px;
+    padding: 8px;
+  }
+  .placeholder { font-size: 27px; letter-spacing: 2px; }
+  .info { padding: 10px; }
+  .info h3 { font-size: 13px; line-height: 1.3; }
+  .info p { font-size: 11px; line-height: 1.4; min-height: 0; }
+  .price { font-size: 14px; margin: 9px 0; }
+  .add { padding: 10px 6px; font-size: 11px; }
+}
+@media (max-width: 360px) {
+  #products { grid-template-columns: 1fr; }
+  .product img, .placeholder { height: 145px !important; min-height: 145px; }
+}
+
 </style>
 </head>
 <body>
