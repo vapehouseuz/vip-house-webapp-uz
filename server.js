@@ -610,6 +610,68 @@ app.post("/api/orders", async (req, res) => {
   }
 });
 
+// Получение статуса заказа и реквизитов для Mini App
+app.post("/api/orders/:id/status", async (req, res) => {
+  try {
+    const user = verifyTelegram(req.body.initData);
+
+    if (!user || !user.id) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const result = await pool.query(
+      `SELECT id, customer_id, total, payment_amount,
+              status, payment_details, expires_at, timer_minutes
+       FROM orders
+       WHERE id=$1 AND customer_id=$2`,
+      [req.params.id, String(user.id)]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "Заказ не найден" });
+    }
+
+    const order = result.rows[0];
+
+    if (
+      order.status === "waiting_payment" &&
+      order.expires_at &&
+      new Date(order.expires_at).getTime() <= Date.now()
+    ) {
+      await pool.query(
+        "UPDATE orders SET status='expired', payment_details=NULL WHERE id=$1",
+        [order.id]
+      );
+
+      order.status = "expired";
+      order.payment_details = null;
+    }
+
+    res.json({
+      ok: true,
+      order: {
+        id: order.id,
+        status: order.status,
+        total: Number(order.total),
+        paymentAmount: Number(order.payment_amount || order.total),
+        paymentDetails:
+          order.status === "waiting_payment"
+            ? order.payment_details
+            : null,
+        expiresAt:
+          order.status === "waiting_payment"
+            ? order.expires_at
+            : null,
+        timerMinutes: order.timer_minutes
+      }
+    });
+  } catch (e) {
+    console.error("Order status error:", e);
+    res.status(500).json({
+      error: "Не удалось загрузить заказ"
+    });
+  }
+});
 // Приём чека из Mini App (фото в base64)
 app.post("/api/orders/:id/receipt", async (req, res) => {
   try {
