@@ -61,7 +61,7 @@ bot.onText(/\/start/, (msg) => {
 });
 
 bot.on("message", async (msg) => {
-  if (!msg.text || !isAdmin(msg)) return;
+  if (!isAdmin(msg)) return;
 
   const id = msg.chat.id;
   const state = states[id];
