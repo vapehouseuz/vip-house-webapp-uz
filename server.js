@@ -173,6 +173,24 @@ async function adminMenu(chatId) {
   );
 }
 
+
+function miniAppMenuText(language) {
+  return language === "uz" ? "Do‘konni ochish" : language === "uzc" ? "Дўконни очиш" : "Открыть магазин";
+}
+async function setCustomerMenuButton(chatId, language) {
+  try {
+    await bot.setChatMenuButton(chatId, {
+      menu_button: {
+        type: "web_app",
+        text: miniAppMenuText(language),
+        web_app: { url: "https://vip-house-webapp-uz.onrender.com" }
+      }
+    });
+  } catch (error) {
+    console.error("Could not update customer menu button:", error.message);
+  }
+}
+
 function languageText(lang, ru, uz, uzc) {
   if (lang === "uz") return uz;
   if (lang === "uzc") return uzc;
@@ -296,6 +314,7 @@ bot.onText(/\/start/, async (msg) => {
   try {
     const saved = await pool.query("SELECT language FROM customer_settings WHERE customer_id=$1", [String(msg.from.id)]);
     const language = saved.rows[0]?.language || "ru";
+    await setCustomerMenuButton(msg.chat.id, language);
     const welcome = languageText(
       language,
       "Добро пожаловать в VIP HOUSE! Откройте магазин через кнопку меню. Чтобы изменить язык, отправьте /language.",
@@ -328,6 +347,7 @@ bot.on("callback_query", async (query) => {
          ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`,
         [String(query.from.id), language]
       );
+      await setCustomerMenuButton(query.message.chat.id, language);
       const confirmation = languageText(language, "Язык изменён на русский.", "Til o‘zbekcha (lotin) ga o‘zgartirildi.", "Тил ўзбекча (кирилл) га ўзгартирилди.");
       await bot.answerCallbackQuery(query.id, { text: confirmation });
       await bot.sendMessage(query.message.chat.id, confirmation);
@@ -609,6 +629,7 @@ app.post("/api/user/language", async (req, res) => {
        ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`,
       [String(user.id), language]
     );
+    await setCustomerMenuButton(user.id, language);
     return res.json({ ok: true, language });
   } catch (error) {
     console.error("Language save error:", error);
