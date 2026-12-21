@@ -104,6 +104,7 @@ async function init() {
       receipt_type TEXT,
       payment_message_id BIGINT,
       payment_chat_id TEXT,
+      payment_details TEXT,
       timer_minutes INTEGER DEFAULT 7,
       created_at TIMESTAMP DEFAULT NOW(),
       expires_at TIMESTAMP
