@@ -122,7 +122,7 @@ description:"Премиальная техника. Качество и стил
 catalog:"НАШ КАТАЛОГ",search:"Поиск товаров...",
 all:"Все товары",categories:["Смартфоны","Наушники","Часы","Ноутбуки"],
 add:"Добавить в корзину",cart:"Корзина",empty:"Товаров пока нет",
-close:"Закрыть",order:"Скопировать заказ",added:"Добавлено!",
+close:"Закрыть",checkout:"Оформить заказ",order:"Скопировать заказ",added:"Добавлено!",
 loading:"Загрузка товаров...",error:"Не удалось загрузить товары.",
 noResults:"Товары не найдены",refresh:"Обновить каталог",
 sum:"Итого",copied:"Заказ скопирован! Отправьте его продавцу в Telegram.",
@@ -134,7 +134,7 @@ description:"Premium texnika. Sifat va uslub.",
 catalog:"MAHSULOTLARIMIZ",search:"Mahsulot qidirish...",
 all:"Barcha mahsulotlar",categories:["Smartfonlar","Quloqchinlar","Soatlar","Noutbuklar"],
 add:"Savatga qo‘shish",cart:"Savatcha",empty:"Hozircha mahsulot yo‘q",
-close:"Yopish",order:"Buyurtmani nusxalash",added:"Qo‘shildi!",
+close:"Yopish",checkout:"Buyurtma berish",order:"Buyurtmani nusxalash",added:"Qo‘shildi!",
 loading:"Mahsulotlar yuklanmoqda...",error:"Mahsulotlarni yuklab bo‘lmadi.",
 noResults:"Mahsulot topilmadi",refresh:"Katalogni yangilash",
 sum:"Jami",copied:"Buyurtma nusxalandi! Uni Telegram orqali sotuvchiga yuboring.",
@@ -146,7 +146,7 @@ description:"Премиум техника. Сифат ва услуб.",
 catalog:"МАҲСУЛОТЛАРИМИЗ",search:"Маҳсулот қидириш...",
 all:"Барча маҳсулотлар",categories:["Смартфонлар","Қулоқчинлар","Соатлар","Ноутбуклар"],
 add:"Саватга қўшиш",cart:"Саватча",empty:"Ҳозирча маҳсулот йўқ",
-close:"Ёпиш",order:"Буюртмани нусхалаш",added:"Қўшилди!",
+close:"Ёпиш",checkout:"Буюртма бериш",order:"Буюртмани нусхалаш",added:"Қўшилди!",
 loading:"Маҳсулотлар юкланмоқда...",error:"Маҳсулотларни юклаб бўлмади.",
 noResults:"Маҳсулот топилмади",refresh:"Каталогни янгилаш",
 sum:"Жами",copied:"Буюртма нусхаланди! Уни Telegram орқали сотувчига юборинг.",
@@ -166,8 +166,8 @@ document.getElementById("description").textContent=t("description");
 document.getElementById("catalogTitle").textContent=t("catalog");
 document.getElementById("search").placeholder=t("search");
 document.getElementById("cartTitle").textContent=t("cart");
-document.getElementById("closeBtn").textContent=t("close");
-document.getElementById("orderBtn").textContent=t("order");
+document.getElementById("closeCartBtn").textContent=t("close");
+document.getElementById("checkoutBtn").textContent=t("checkout");
 document.getElementById("refresh").textContent=t("refresh");
 renderCategories();
 render();
