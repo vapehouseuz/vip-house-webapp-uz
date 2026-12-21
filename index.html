@@ -82,17 +82,32 @@ footer{text-align:center;padding:35px 15px;color:#8e8980;border-top:1px solid va
 .order-payment button{margin-top:8px}.order-close{width:100%;margin-top:18px;background:#24262b;color:#eee;border:1px solid #514c42}
 @keyframes orderRise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes orderPulse{70%{box-shadow:0 0 0 9px rgba(228,196,119,0)}100%{box-shadow:0 0 0 0 rgba(228,196,119,0)}}
+
+.language-picker{position:absolute;right:14px;top:14px;z-index:8}
+.language-toggle{background:rgba(27,27,29,.92);border:1px solid rgba(228,196,119,.55);color:#f5dfaa;border-radius:30px;padding:9px 12px;font-size:12px;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+.language-menu{display:none;position:absolute;right:0;top:44px;min-width:170px;padding:7px;background:#17181d;border:1px solid rgba(228,196,119,.4);border-radius:14px;box-shadow:0 14px 35px rgba(0,0,0,.55)}
+.language-menu.open{display:grid;gap:5px}
+.language-menu button{background:transparent;color:#f5f0e5;text-align:left;border-radius:9px;padding:11px;font-size:13px}
+.language-menu button:active,.language-menu button:hover{background:rgba(228,196,119,.16)}
+header{padding-top:58px}
+#customerDistrict{width:100%;padding:14px;margin:7px 0;background:#111318}
 </style>
 </head>
 <body>
 <header>
 <div class="logo">VIP HOUSE</div>
 <div class="sub">PREMIUM TECHNOLOGY STORE</div>
-<select id="lang">
-<option value="ru">Русский</option>
-<option value="uz">O‘zbekcha</option>
-<option value="uzc">Ўзбекча</option>
-</select>
+<div class="language-picker">
+  <button type="button" id="languageToggle" class="language-toggle" aria-label="Выбрать язык">🌐 <span id="languageCurrent">🇷🇺 RU</span>⌄</button>
+  <div id="languageMenu" class="language-menu">
+    <button type="button" data-lang="ru">🇷🇺 Русский</button>
+    <button type="button" data-lang="uz">🇺🇿 O‘zbekcha</button>
+    <button type="button" data-lang="uzc">🇺🇿 Ўзбекча</button>
+  </div>
+  <select id="lang" aria-label="Language" style="display:none">
+    <option value="ru">Русский</option><option value="uz">O‘zbekcha</option><option value="uzc">Ўзбекча</option>
+  </select>
+</div>
 </header>
 
 <section class="hero">
@@ -148,6 +163,11 @@ footer{text-align:center;padding:35px 15px;color:#8e8980;border-top:1px solid va
         <option>Сурхандарьинская область</option><option>Сырдарьинская область</option>
         <option>Ташкентская область</option><option>Ферганская область</option>
         <option>Хорезмская область</option><option>город Ташкент</option>
+      </select>
+
+      <label id="districtLabel" for="customerDistrict" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Выберите район</label>
+      <select id="customerDistrict" required style="width:100%;padding:14px;margin:7px 0;background:#111318" disabled>
+        <option value="">Сначала выберите регион</option>
       </select>
 
       <label id="addressLabel" for="customerAddress" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Адрес доставки</label>
@@ -213,7 +233,7 @@ unit:"сўм"
 }
 };
 
-const orderWords = {"ru": {"phone":"Номер телефона","region":"Выберите свой город / регион","chooseRegion":"Выберите свой город / регион","address":"Адрес доставки","addressHint":"Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)","myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"phone":"Telefon raqami","region":"Shahar yoki viloyatingizni tanlang","chooseRegion":"Shahar yoki viloyatingizni tanlang","address":"Yetkazib berish manzili","addressHint":"Shahar, ko‘cha, uy, xonadon (masalan: Toshkent, Amir Temur ko‘chasi, 1-uy, 1-xonadon)","myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"phone":"Телефон рақами","region":"Шаҳар ёки вилоятингизни танланг","chooseRegion":"Шаҳар ёки вилоятингизни танланг","address":"Етказиб бериш манзили","addressHint":"Шаҳар, кўча, уй, хонадон (масалан: Тошкент, Амир Темур кўчаси, 1-уй, 1-хонадон)","myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
+const orderWords = {"ru": {"phone":"Номер телефона","region":"Выберите свой город / регион","chooseRegion":"Выберите свой город / регион","district":"Выберите район","chooseDistrict":"Сначала выберите регион","address":"Адрес доставки","addressHint":"Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)","myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"phone":"Telefon raqami","region":"Shahar yoki viloyatingizni tanlang","chooseRegion":"Shahar yoki viloyatingizni tanlang","district":"Tumaningizni tanlang","chooseDistrict":"Avval viloyatni tanlang","address":"Yetkazib berish manzili","addressHint":"Shahar, ko‘cha, uy, xonadon (masalan: Toshkent, Amir Temur ko‘chasi, 1-uy, 1-xonadon)","myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"phone":"Телефон рақами","region":"Шаҳар ёки вилоятингизни танланг","chooseRegion":"Шаҳар ёки вилоятингизни танланг","district":"Туманингизни танланг","chooseDistrict":"Аввал вилоятни танланг","address":"Етказиб бериш манзили","addressHint":"Шаҳар, кўча, уй, хонадон (масалан: Тошкент, Амир Темур кўчаси, 1-уй, 1-хонадон)","myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
 
 let lang="ru",products=[],cart=[],category="all";
 let currentOrderId=null;
@@ -231,8 +251,38 @@ async function syncBotLanguage(){
       body:JSON.stringify({initData:tg.initData,language:lang})});
   }catch(e){console.warn("Could not sync Telegram bot language",e)}
 }
+
+const districtData = {
+  0:["Amudaryo","Beruniy","Bo‘zatov","Chimboy","Ellikqal’a","Kegeyli","Mo‘ynoq","Nukus","Qanliko‘l","Qorao‘zak","Qo‘ng‘irot","Shumanay","Taxiatosh","Taxtako‘pir","To‘rtko‘l","Xo‘jayli"],
+  1:["Andijon","Asaka","Baliqchi","Bo‘ston","Buloqboshi","Izboskan","Jalaquduq","Marhamat","Oltinko‘l","Paxtaobod","Qo‘rg‘ontepa","Shahrixon","Ulug‘nor","Xo‘jaobod"],
+  2:["Olot","Buxoro","Vobkent","G‘ijduvon","Jondor","Kogon","Qorako‘l","Qorovulbozor","Peshku","Romitan","Shofirkon"],
+  3:["Arnasoy","Baxmal","Do‘stlik","Forish","G‘allaorol","Paxtakor","Mirzacho‘l","Zafarobod","Zarbdor","Zomin","Yangiobod","Sharof Rashidov"],
+  4:["G‘uzor","Dehqonobod","Qamashi","Qarshi","Kasbi","Kitob","Koson","Mirishkor","Muborak","Nishon","Chiroqchi","Shahrisabz","Yakkabog‘","Ko‘kdala"],
+  5:["Karmana","Konimex","Qiziltepa","Xatirchi","Navbahor","Nurota","Tomdi","Uchquduq"],
+  6:["Kosonsoy","Mingbuloq","Namangan","Norin","Pop","To‘raqo‘rg‘on","Uychi","Uchqo‘rg‘on","Chortoq","Chust","Yangiqo‘rg‘on","Davlatobod","Yangi Namangan"],
+  7:["Oqdaryo","Bulung‘ur","Ishtixon","Jomboy","Kattaqo‘rg‘on","Qo‘shrabot","Narpay","Nurobod","Payariq","Pastdarg‘om","Paxtachi","Samarqand","Toyloq","Urgut"],
+  8:["Angor","Boysun","Denov","Jarqo‘rg‘on","Qiziriq","Qumqo‘rg‘on","Muzrabot","Oltinsoy","Sariosiyo","Termiz","Uzun","Sherobod","Sho‘rchi","Bandixon"],
+  9:["Oqoltin","Boyovut","Guliston","Mirzaobod","Sayxunobod","Sardoba","Sirdaryo","Xovos"],
+  10:["Oqqo‘rg‘on","Ohangaron","Bekobod","Bo‘stonliq","Bo‘ka","Chinoz","Qibray","Quyi Chirchiq","Parkent","Piskent","Toshkent","O‘rta Chirchiq","Yuqori Chirchiq","Zangiota","Yangiyo‘l"],
+  11:["Oltiariq","Bag‘dod","Beshariq","Buvayda","Dang‘ara","Farg‘ona","Furqat","Qo‘shtepa","Quva","Rishton","So‘x","Toshloq","Uchko‘prik","O‘zbekiston","Yozyovon"],
+  12:["Bog‘ot","Gurlan","Hazorasp","Xonqa","Xiva","Qo‘shko‘pir","Shovot","Tuproqqal’a","Urganch","Yangiariq","Yangibozor"],
+  13:["Bektemir","Chilonzor","Yashnobod","Mirobod","Mirzo Ulug‘bek","Olmazor","Sergeli","Shayxontohur","Uchtepa","Yakkasaroy","Yunusobod","Yangihayot"]
+};
+function fillDistricts(){
+ const region=document.getElementById("customerRegion");
+ const district=document.getElementById("customerDistrict");
+ if(!region||!district)return;
+ const list=districtData[region.value];
+ district.innerHTML=`<option value="">${orderWords[lang].chooseDistrict}</option>`;
+ district.disabled=!list;
+ (list||[]).forEach(name=>{
+   const option=document.createElement("option");option.value=name;option.textContent=name;district.appendChild(option);
+ });
+}
 function setLanguage(){
 lang=document.getElementById("lang").value;
+const langBadge=document.getElementById("languageCurrent");
+if(langBadge)langBadge.textContent=lang==="ru"?"🇷🇺 RU":lang==="uz"?"🇺🇿 UZ":"🇺🇿 ЎЗ";
 document.getElementById("welcome").textContent=t("welcome");
 document.getElementById("description").textContent=t("description");
 document.getElementById("catalogTitle").textContent=t("catalog");
@@ -254,12 +304,16 @@ if(region){
  if(old)region.value=old;
 }
 document.getElementById("regionLabel").textContent=orderWords[lang].region;
+document.getElementById("districtLabel").textContent=orderWords[lang].district;
 document.getElementById("customerAddress").placeholder=orderWords[lang].addressHint;
+fillDistricts();
 
 renderCategories();
 render();
 syncBotLanguage();
 }
+
+document.getElementById("customerRegion")?.addEventListener("change",fillDistricts);
 
 const phoneInput=document.getElementById("customerPhone");
 if(phoneInput){
@@ -465,7 +519,8 @@ async function refreshOrder(){
   });
   const result=await r.json();
   if(!r.ok)throw new Error(result.error||orderText("loadFail"));
-  renderOrderPanel(result.order);
+  const panel=document.getElementById("orderStatusPanel");
+  if(panel && panel.style.display==="block") renderOrderPanel(result.order);
   if(["expired","cancelled","paid"].includes(result.order.status)){
     if(orderPollTimer){clearInterval(orderPollTimer);orderPollTimer=null}
   }
@@ -507,6 +562,7 @@ async function restoreLastOrder(){
   currentOrderId=saved;
   document.getElementById("myOrderBtn").style.display="inline-block";
   try{
+    // Check status silently on app launch; do not open or animate the order panel.
     await refreshOrder();
     if(orderPollTimer)clearInterval(orderPollTimer);
     orderPollTimer=setInterval(()=>refreshOrder().catch(console.error),5000);
@@ -518,10 +574,12 @@ async function submitOrder(){
   const streetAddress=document.getElementById("customerAddress").value.trim();
   const regionSelect=document.getElementById("customerRegion");
   const regionName=regionSelect.options[regionSelect.selectedIndex]?.text||"";
-  const address=regionName+"; "+streetAddress;
+  const districtSelect=document.getElementById("customerDistrict");
+  const districtName=districtSelect?.value||"";
+  const address=regionName+"; "+districtName+"; "+streetAddress;
   const tg=telegramApp();
   const selectedLanguage=document.getElementById("lang").value;
-  if(!name||!phone||!streetAddress||!regionSelect.value){alert(orderText("chooseRegion")+" / "+orderWords[lang].addressHint);return}
+  if(!name||!phone||!streetAddress||!regionSelect.value||!districtName){alert(orderText("chooseRegion")+" / "+orderWords[lang].chooseDistrict+" / "+orderWords[lang].addressHint);return}
   if(!tg||!tg.initData){alert("Откройте магазин через Telegram");return}
   const button=document.getElementById("submitOrderBtn");
   button.disabled=true;button.textContent="Отправка...";
@@ -545,6 +603,17 @@ async function submitOrder(){
 }
 
 document.getElementById("lang").addEventListener("change",setLanguage);
+const languageToggle=document.getElementById("languageToggle");
+const languageMenu=document.getElementById("languageMenu");
+languageToggle?.addEventListener("click",()=>languageMenu.classList.toggle("open"));
+languageMenu?.querySelectorAll("[data-lang]").forEach(btn=>btn.addEventListener("click",()=>{
+  document.getElementById("lang").value=btn.dataset.lang;
+  setLanguage();
+  languageMenu.classList.remove("open");
+}));
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".language-picker"))languageMenu?.classList.remove("open");
+});
 loadProducts();
 setLanguage();
 if (window.Telegram && window.Telegram.WebApp) {
