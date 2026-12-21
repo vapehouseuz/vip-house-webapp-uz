@@ -454,8 +454,13 @@ bot.on("message", async (msg) => {
     );
   }
 
-  if (state.step === "payment") {
+    if (state.step === "payment") {
     const orderId = state.orderId;
+
+    if (!msg.text || !msg.text.trim()) {
+      return bot.sendMessage(chatId, "Отправь реквизиты текстом.");
+    }
+
     const result = await pool.query(
       "SELECT * FROM orders WHERE id=$1",
       [orderId]
@@ -470,42 +475,38 @@ bot.on("message", async (msg) => {
     const minutes = Number(await setting("timer_minutes") || 7);
     const expiresAt = new Date(Date.now() + minutes * 60000);
 
-    let sent;
-
-    try {
-      if (msg.photo) {
-        const fileId = msg.photo[msg.photo.length - 1].file_id;
-        sent = await bot.sendPhoto(order.customer_id, fileId, {
-          caption: `VIP HOUSE\nЗаказ #${order.id}\nК оплате: ${money(order.payment_amount || order.total)}\n\n${msg.caption || ""}`
-        });
-      } else if (msg.text) {
-        sent = await bot.sendMessage(
-          order.customer_id,
-          `VIP HOUSE\nЗаказ #${order.id}\nК оплате: ${money(order.payment_amount || order.total)}\n\n${msg.text}`
-        );
-      } else {
-        return bot.sendMessage(chatId, "Отправь текст или фотографию реквизитов.");
-      }
-    } catch (e) {
-      return bot.sendMessage(chatId, "Не удалось отправить реквизиты клиенту: " + e.message);
-    }
-
     await pool.query(
       `UPDATE orders SET status='waiting_payment',
-       timer_minutes=$1, expires_at=$2,
-       payment_message_id=$3, payment_chat_id=$4
-       WHERE id=$5`,
-      [minutes, expiresAt, sent.message_id, String(order.customer_id), orderId]
+       payment_details=$1, timer_minutes=$2, expires_at=$3,
+       payment_message_id=NULL, payment_chat_id=NULL
+       WHERE id=$4`,
+      [msg.text.trim(), minutes, expiresAt, orderId]
     );
 
     delete states[chatId];
+    startTimer({ ...order, expires_at: expiresAt });
 
-    const updated = { ...order, expires_at: expiresAt };
-    startTimer(updated);
+    const notice = languageText(
+      order.language,
+      `Реквизиты для заказа #${orderId} доступны в VIP HOUSE Mini App.`,
+      `#${orderId} buyurtma rekvizitlari VIP HOUSE Mini App ichida mavjud.`,
+      `#${orderId} буюртма реквизитлари VIP HOUSE Mini App ичида мавжуд.`
+    );
+
+    await bot.sendMessage(order.customer_id, notice, {
+      reply_markup: {
+        inline_keyboard: [[{
+          text: "Открыть VIP HOUSE",
+          web_app: {
+            url: "https://vip-house-webapp-uz.onrender.com"
+          }
+        }]]
+      }
+    });
 
     await bot.sendMessage(
       chatId,
-      `✅ Реквизиты отправлены клиенту по заказу #${orderId}. Таймер: ${minutes} минут.`
+      `Реквизиты сохранены для заказа #${orderId}. Таймер: ${minutes} минут.`
     );
   }
 });
