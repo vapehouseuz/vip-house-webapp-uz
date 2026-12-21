@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:radial-gradient(ellipse at 50% -15%,#332719 0,#15130f 27%,#090a0d 68%);color:#f8f6f1;font-family:Arial,sans-serif;min-height:100vh}
-header{position:relative;padding:25px 16px 20px;background:linear-gradient(180deg,rgba(8,9,12,.98),rgba(18,18,18,.94));border-bottom:1px solid var(--line);text-align:center;overflow:hidden}
+header{position:relative;padding:25px 16px 20px;background:linear-gradient(180deg,rgba(8,9,12,.98),rgba(18,18,18,.94));border-bottom:1px solid var(--line);text-align:center;overflow:visible}
 header:before,header:after{content:"";position:absolute;width:170px;height:170px;border:1px solid rgba(228,196,119,.12);border-radius:50%;top:-115px}
 header:before{left:-70px}header:after{right:-70px}
 .logo{font-size:clamp(30px,8vw,40px);font-weight:900;letter-spacing:6px;color:var(--gold);text-shadow:0 3px 24px rgba(228,196,119,.25)}
@@ -238,7 +238,7 @@ close:"Закрыть",checkout:"Оформить заказ",order:"Скопи�
 loading:"Загрузка товаров...",error:"Не удалось загрузить товары.",
 noResults:"Товары не найдены",refresh:"Обновить каталог",
 sum:"Итого",copied:"Заказ скопирован! Отправьте его продавцу в Telegram.",
-unit:"сум"
+unit:"сум",checkoutTitle:"Оформление заказа",name:"Ваше имя",submit:"Подтвердить заказ",sending:"Отправка...",openTelegram:"Откройте магазин через Telegram",chooseFields:"Заполните все поля заказа"
 },
 uz:{
 welcome:"VIP HOUSE ga xush kelibsiz",
@@ -250,7 +250,7 @@ close:"Yopish",checkout:"Buyurtma berish",order:"Buyurtmani nusxalash",added:"Qo
 loading:"Mahsulotlar yuklanmoqda...",error:"Mahsulotlarni yuklab bo‘lmadi.",
 noResults:"Mahsulot topilmadi",refresh:"Katalogni yangilash",
 sum:"Jami",copied:"Buyurtma nusxalandi! Uni Telegram orqali sotuvchiga yuboring.",
-unit:"so‘m"
+unit:"so‘m",checkoutTitle:"Buyurtmani rasmiylashtirish",name:"Ismingiz",submit:"Buyurtmani tasdiqlash",sending:"Yuborilmoqda...",openTelegram:"Do‘konni Telegram orqali oching",chooseFields:"Buyurtma maydonlarini to‘ldiring"
 },
 uzc:{
 welcome:"VIP HOUSE га хуш келибсиз",
@@ -262,7 +262,7 @@ close:"Ёпиш",checkout:"Буюртма бериш",order:"Буюртмани 
 loading:"Маҳсулотлар юкланмоқда...",error:"Маҳсулотларни юклаб бўлмади.",
 noResults:"Маҳсулот топилмади",refresh:"Каталогни янгилаш",
 sum:"Жами",copied:"Буюртма нусхаланди! Уни Telegram орқали сотувчига юборинг.",
-unit:"сўм"
+unit:"сўм",checkoutTitle:"Буюртмани расмийлаштириш",name:"Исмингиз",submit:"Буюртмани тасдиқлаш",sending:"Юборилмоқда...",openTelegram:"Дўконни Telegram орқали очинг",chooseFields:"Буюртма майдонларини тўлдиринг"
 }
 };
 
@@ -347,6 +347,9 @@ document.getElementById("search").placeholder=t("search");
 document.getElementById("cartTitle").textContent=t("cart");
 document.getElementById("closeCartBtn").textContent=t("close");
 document.getElementById("checkoutBtn").textContent=t("checkout");
+document.getElementById("checkoutTitle").textContent=t("checkoutTitle");
+document.getElementById("customerName").placeholder=t("name");
+document.getElementById("submitOrderBtn").textContent=t("submit");
 document.getElementById("refresh").textContent=t("refresh");
 if(document.getElementById("myOrderBtn")) document.getElementById("myOrderBtn").textContent=orderWords[lang].myOrder;
 const regionNames={
@@ -362,6 +365,7 @@ if(region){
 
  syncBotLanguage();
 }
+document.getElementById("phoneLabel").textContent=orderWords[lang].phone;
 document.getElementById("regionLabel").textContent=orderWords[lang].region;
 document.getElementById("districtLabel").textContent=orderWords[lang].district;
 document.getElementById("customerAddress").placeholder=orderWords[lang].addressHint;
@@ -638,10 +642,10 @@ async function submitOrder(){
   const address=regionName+"; "+districtName+"; "+streetAddress;
   const tg=telegramApp();
   const selectedLanguage=document.getElementById("lang").value;
-  if(!name||!phone||!streetAddress||!regionSelect.value||!districtName){alert(orderText("chooseRegion")+" / "+orderWords[lang].chooseDistrict+" / "+orderWords[lang].addressHint);return}
-  if(!tg||!tg.initData){alert("Откройте магазин через Telegram");return}
+  if(!name||!phone||!streetAddress||!regionSelect.value||!districtName){alert(words[lang].chooseFields+" — "+orderWords[lang].chooseRegion+" / "+orderWords[lang].chooseDistrict+" / "+orderWords[lang].addressHint);return}
+  if(!tg||!tg.initData){alert(words[lang].openTelegram);return}
   const button=document.getElementById("submitOrderBtn");
-  button.disabled=true;button.textContent="Отправка...";
+  button.disabled=true;button.textContent=words[lang].sending;
   try{
     const response=await fetch("/api/orders",{
       method:"POST",headers:{"Content-Type":"application/json"},
@@ -658,7 +662,7 @@ async function submitOrder(){
     if(orderPollTimer)clearInterval(orderPollTimer);
     orderPollTimer=setInterval(()=>refreshOrder().catch(console.error),5000);
   }catch(error){alert(error.message)}
-  finally{button.disabled=false;button.textContent="Подтвердить заказ"}
+  finally{button.disabled=false;button.textContent=words[lang].submit}
 }
 
 document.getElementById("lang").addEventListener("change",setLanguage);
