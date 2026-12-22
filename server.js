@@ -161,6 +161,7 @@ async function init() {
   `);
 
   await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_details TEXT");
+  await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'manual'");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS shop_settings (
       key TEXT PRIMARY KEY,
@@ -171,6 +172,27 @@ async function init() {
     CREATE TABLE IF NOT EXISTS customer_settings (
       customer_id TEXT PRIMARY KEY,
       language TEXT NOT NULL DEFAULT 'ru'
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS wallet_accounts (
+      customer_id TEXT PRIMARY KEY,
+      balance NUMERIC NOT NULL DEFAULT 0 CHECK (balance >= 0),
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS wallet_topups (
+      id BIGSERIAL PRIMARY KEY, customer_id TEXT NOT NULL, customer_name TEXT DEFAULT '',
+      amount NUMERIC NOT NULL CHECK (amount > 0), status TEXT NOT NULL DEFAULT 'receipt_sent',
+      receipt BYTEA, receipt_type TEXT, created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      processed_at TIMESTAMP
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS wallet_transactions (
+      id BIGSERIAL PRIMARY KEY, customer_id TEXT NOT NULL, type TEXT NOT NULL,
+      amount NUMERIC NOT NULL, related_id BIGINT, created_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
   `);
 
@@ -201,6 +223,7 @@ const adminKeyboard = {
   reply_markup: {
     keyboard: [
       ["📦 Заказы", "⏳ Очередь"],
+      ["📊 Сводка заказов"],
       ["🟢 Приём ВКЛ", "🔴 Приём ВЫКЛ"],
       ["⚙️ Лимит оплат", "⏱ Таймер оплаты"],
       ["➕ Добавить товар", "📦 Все товары"],
@@ -370,6 +393,40 @@ bot.on("callback_query", async (query) => {
 
   const callbackData = String(query.data || "");
   const callbackChatId = query.message?.chat?.id;
+  if (callbackData.startsWith("topup_ok_") || callbackData.startsWith("topup_no_")) {
+    const approve = callbackData.startsWith("topup_ok_");
+    const topupId = Number(callbackData.slice(9));
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const locked = await client.query("SELECT * FROM wallet_topups WHERE id=$1 FOR UPDATE", [topupId]);
+      if (!locked.rows.length || locked.rows[0].status !== "receipt_sent") {
+        await client.query("ROLLBACK");
+        await bot.answerCallbackQuery(query.id, { text: "Заявка уже обработана или не найдена." });
+        return;
+      }
+      const topup = locked.rows[0];
+      if (approve) {
+        await client.query(`INSERT INTO wallet_accounts(customer_id,balance) VALUES($1,$2)
+          ON CONFLICT(customer_id) DO UPDATE SET balance=wallet_accounts.balance+EXCLUDED.balance,updated_at=NOW()`, [topup.customer_id, topup.amount]);
+        await client.query("INSERT INTO wallet_transactions(customer_id,type,amount,related_id) VALUES($1,'topup',$2,$3)", [topup.customer_id, topup.amount, topup.id]);
+      }
+      await client.query("UPDATE wallet_topups SET status=$1,processed_at=NOW() WHERE id=$2", [approve ? "paid" : "rejected", topup.id]);
+      await client.query("COMMIT");
+      await bot.sendMessage(topup.customer_id, approve
+        ? `✅ Пополнение #${topup.id} подтверждено. На кошелёк зачислено ${money(topup.amount)}.`
+        : `❌ Пополнение #${topup.id} отклонено. Свяжитесь с поддержкой @viphouse_admin.`);
+      await bot.answerCallbackQuery(query.id, { text: approve ? "Баланс пополнен" : "Заявка отклонена" });
+      return bot.editMessageCaption(`${approve ? "✅ ПОДТВЕРЖДЕНО" : "❌ ОТКЛОНЕНО"}
+Пополнение #${topup.id}
+Клиент: ${topup.customer_name}
+Сумма: ${money(topup.amount)}`, { chat_id: callbackChatId, message_id: query.message.message_id });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("Wallet top-up decision error:", error);
+      return bot.answerCallbackQuery(query.id, { text: "Ошибка обработки. Попробуйте ещё раз." });
+    } finally { client.release(); }
+  }
 
   // Удаление товара без ручного ввода ID: выбор по названию и подтверждение.
   if (callbackData.startsWith("delete_product_")) {
@@ -598,7 +655,8 @@ bot.on("callback_query", async (query) => {
 
 bot.setMyCommands([
   { command: "start", description: "VIP HOUSE — открыть меню" },
-  { command: "language", description: "Выбрать язык / Tilni tanlash" }
+  { command: "language", description: "Выбрать язык / Tilni tanlash" },
+  { command: "orders", description: "Сводка заказов VIP HOUSE" }
 ]).catch(error => console.error("Bot commands setup error:", error));
 
 bot.on("message", async (msg) => {
@@ -643,6 +701,14 @@ bot.on("message", async (msg) => {
   }
 
   if (!isAdmin(msg.from.id)) return;
+
+  if (textMessage === "/orders" || textMessage === "📊 Сводка заказов") {
+    const counts = await pool.query(`SELECT status,COUNT(*)::int AS count FROM orders GROUP BY status`);
+    const totals = Object.fromEntries(counts.rows.map(r => [r.status, r.count]));
+    const recent = await pool.query(`SELECT id,customer_name,total,status,created_at FROM orders WHERE status IN ('paid','queued','waiting_payment','receipt_sent') ORDER BY created_at DESC LIMIT 12`);
+    const lines = recent.rows.map(o => `#${o.id} · ${o.customer_name || 'Клиент'} · ${money(o.total)} · ${o.status}`);
+    return bot.sendMessage(chatId, `📊 СВОДКА VIP HOUSE\n\nОплачены, ожидают отправки: ${totals.paid || 0}\nВ очереди: ${totals.queued || 0}\nОжидают оплаты: ${totals.waiting_payment || 0}\nЧеки на проверке: ${totals.receipt_sent || 0}\nОтменены: ${totals.cancelled || 0}\nИстекли: ${totals.expired || 0}\n\nПоследние заказы:\n${lines.join('\n') || 'Нет заказов.'}`, adminKeyboard);
+  }
 
   const state = states[chatId];
 
@@ -839,109 +905,49 @@ app.get("/api/user/language", async (req, res) => {
 
 // Создание заказа из Mini App
 app.post("/api/orders", async (req, res) => {
+  const client = await pool.connect();
   try {
     const user = verifyTelegram(req.body.initData);
-
-    if (!user || !user.id) {
-      return res.status(401).json({ error: "Telegram authorization failed" });
-    }
-
+    if (!user?.id) return res.status(401).json({ error: "Telegram authorization failed" });
     const { name, phone, address, language, items } = req.body;
-
-    if (!phone || !Array.isArray(items) || !items.length) {
-      return res.status(400).json({ error: "Заполните данные заказа" });
-    }
-
-    const cleanItems = [];
-    let total = 0;
-
+    const paymentMethod = req.body.paymentMethod === "wallet" ? "wallet" : "manual";
+    if (!phone || !Array.isArray(items) || !items.length) return res.status(400).json({ error: "Заполните данные заказа" });
+    const cleanItems = []; let total = 0;
     for (const item of items) {
-      const product = await pool.query(
-        "SELECT id,name,price FROM products WHERE id=$1",
-        [Number(item.id)]
-      );
-
-      if (!product.rows.length) {
-        return res.status(400).json({ error: "Товар не найден" });
-      }
-
+      const product = await client.query("SELECT id,name,price FROM products WHERE id=$1", [Number(item.id)]);
+      if (!product.rows.length) return res.status(400).json({ error: "Товар не найден" });
       const qty = Number(item.qty);
-
-      if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
-        return res.status(400).json({ error: "Неверное количество товара" });
-      }
-
-      const p = product.rows[0];
-      total += Number(p.price) * qty;
-      cleanItems.push({
-        id: p.id,
-        name: p.name,
-        price: Number(p.price),
-        qty
-      });
+      if (!Number.isInteger(qty) || qty < 1 || qty > 50) return res.status(400).json({ error: "Неверное количество товара" });
+      const p = product.rows[0]; total += Number(p.price) * qty;
+      cleanItems.push({ id:p.id, name:p.name, price:Number(p.price), qty });
     }
-
-    const accepting = await setting("accepting");
-    const max = Number(await setting("max_active") || 3);
-
-    const active = await pool.query(
-      "SELECT COUNT(*) FROM orders WHERE status='waiting_payment'"
-    );
-
-    const canAccept =
-      accepting === "true" &&
-      Number(active.rows[0].count) < max;
-
-    const status = canAccept ? "queued" : "queued";
-
-    const selectedLanguage = ["ru", "uz", "uzc"].includes(language) ? language : "ru";
-
-    await pool.query(
-      `INSERT INTO customer_settings(customer_id,language) VALUES($1,$2)
-       ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`,
-      [String(user.id), selectedLanguage]
-    );
-
-    const created = await pool.query(
-      `INSERT INTO orders
-       (customer_id,customer_name,phone,address,language,items,total,status)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8)
-       RETURNING id`,
-      [
-        String(user.id),
-        name || user.first_name || "",
-        phone,
-        address || "",
-        selectedLanguage,
-        JSON.stringify(cleanItems),
-        total,
-        status
-      ]
-    );
-
+    const selectedLanguage = ["ru","uz","uzc"].includes(language) ? language : "ru";
+    await client.query("BEGIN");
+    let status = "queued";
+    if (paymentMethod === "wallet") {
+      const wallet = await client.query("SELECT balance FROM wallet_accounts WHERE customer_id=$1 FOR UPDATE", [String(user.id)]);
+      const balance = Number(wallet.rows[0]?.balance || 0);
+      if (balance < total) { await client.query("ROLLBACK"); return res.status(400).json({ error: "Недостаточно средств в кошельке. Пополните баланс или выберите оплату по реквизитам." }); }
+      await client.query("UPDATE wallet_accounts SET balance=balance-$1,updated_at=NOW() WHERE customer_id=$2", [total,String(user.id)]);
+      status = "paid";
+    }
+    await client.query(`INSERT INTO customer_settings(customer_id,language) VALUES($1,$2) ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`, [String(user.id),selectedLanguage]);
+    const created = await client.query(`INSERT INTO orders(customer_id,customer_name,phone,address,language,items,total,status,payment_method) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [String(user.id),name || user.first_name || "",phone,address || "",selectedLanguage,JSON.stringify(cleanItems),total,status,paymentMethod]);
     const id = created.rows[0].id;
-
-    await bot.sendMessage(
-      ADMIN_ID,
-      `🛍 НОВЫЙ ЗАКАЗ #${id}\n\nКлиент: ${name || user.first_name || ""}\nTelegram ID: ${user.id}\nТелефон: ${phone}\nАдрес: ${address}\n\n${cleanItems.map(x => `${x.name} × ${x.qty}`).join("\n")}\n\nСумма заказа: ${money(total)}\nСтатус: очередь`,
-      await orderKeyboard(id)
-    );
-
-    await bot.sendMessage(
-      user.id,
-      languageText(
-        language,
-        `Заказ #${id} принят. Сейчас все реквизиты заняты или магазин временно не принимает оплаты. Мы сообщим вам, когда появится возможность оплатить.`,
-        `#${id} buyurtmangiz qabul qilindi. Hozir to‘lov rekvizitlari band. Imkoniyat paydo bo‘lganda xabar beramiz.`,
-        `#${id} буюртмангиз қабул қилинди. Ҳозир тўлов реквизитлари банд. Имконият пайдо бўлганда хабар берамиз.`
-      )
-    );
-
-    res.json({ ok: true, orderId: id, status: "queued" });
+    if (paymentMethod === "wallet") await client.query("INSERT INTO wallet_transactions(customer_id,type,amount,related_id) VALUES($1,'order_debit',$2,$3)",[String(user.id),-total,id]);
+    await client.query("COMMIT");
+    if (paymentMethod === "wallet") {
+      await bot.sendMessage(ADMIN_ID, `💛 ОПЛАЧЕН ЗАКАЗ #${id} — ОЖИДАЕТ ОТПРАВКИ\nКлиент: ${name || user.first_name || ''}\nTelegram ID: ${user.id}\nТелефон: ${phone}\nАдрес: ${address}\n\n${cleanItems.map(x=>`${x.name} × ${x.qty}`).join('\n')}\n\nСумма: ${money(total)}\nОплата: кошелёк`, await orderKeyboard(id));
+      await bot.sendMessage(user.id, languageText(selectedLanguage,`Заказ #${id} оплачен с кошелька. Спасибо!`,`#${id} buyurtma hamyondan to‘landi. Rahmat!`,`#${id} буюртма ҳамёндан тўланди. Раҳмат!`));
+    } else {
+      await bot.sendMessage(ADMIN_ID, `🛍 НОВЫЙ ЗАКАЗ #${id}\n\nКлиент: ${name || user.first_name || ""}\nTelegram ID: ${user.id}\nТелефон: ${phone}\nАдрес: ${address}\n\n${cleanItems.map(x => `${x.name} × ${x.qty}`).join("\n")}\n\nСумма заказа: ${money(total)}\nСтатус: очередь`, await orderKeyboard(id));
+      await bot.sendMessage(user.id, languageText(selectedLanguage,`Заказ #${id} принят. Мы сообщим, когда появится возможность оплатить.`,`#${id} buyurtmangiz qabul qilindi. To‘lov imkoniyati paydo bo‘lganda xabar beramiz.`,`#${id} буюртмангиз қабул қилинди. Тўлов имконияти пайдо бўлганда хабар берамиз.`));
+    }
+    res.json({ ok:true, orderId:id, status });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: "Order creation failed" });
-  }
+    await client.query("ROLLBACK").catch(()=>{});
+    console.error("Order creation error:",e); res.status(500).json({error:"Order creation failed"});
+  } finally { client.release(); }
 });
 
 // Получение статуса заказа и реквизитов для Mini App
@@ -1067,6 +1073,62 @@ app.post("/api/orders/:id/receipt", async (req, res) => {
 // Подтверждение оплаты выполняется только администратором в Telegram
 // через кнопку «Подтвердить оплату» под уведомлением о чеке.
 // Публичный endpoint с x-admin-id отключён, так как этот заголовок можно подделать.
+
+// Профиль клиента: история заказов и подтверждённый баланс кошелька.
+app.get("/api/profile", async (req, res) => {
+  try {
+    const user = verifyTelegram(req.get("X-Telegram-Init-Data"));
+    if (!user?.id) return res.status(401).json({ error: "Telegram authorization failed" });
+    const customerId = String(user.id);
+    const [wallet, orders, topups] = await Promise.all([
+      pool.query("SELECT balance FROM wallet_accounts WHERE customer_id=$1", [customerId]),
+      pool.query("SELECT id,items,total,status,created_at FROM orders WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 30", [customerId]),
+      pool.query("SELECT id,amount,status,created_at FROM wallet_topups WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 20", [customerId])
+    ]);
+    res.json({ user: { id: customerId, name: [user.first_name,user.last_name].filter(Boolean).join(" ") || user.username || "Клиент" }, balance: Number(wallet.rows[0]?.balance || 0), orders: orders.rows, topups: topups.rows });
+  } catch (error) { console.error("Profile error:", error); res.status(500).json({ error: "Не удалось загрузить профиль" }); }
+});
+
+// Создание заявки на пополнение. Реквизиты администратор передаёт клиенту вручную.
+app.post("/api/wallet/topups", async (req, res) => {
+  try {
+    const user = verifyTelegram(req.body.initData);
+    if (!user?.id) return res.status(401).json({ error: "Telegram authorization failed" });
+    const amount = Number(req.body.amount);
+    if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 100000000) return res.status(400).json({ error: "Сумма должна быть от 10 000 до 100 000 000 сум" });
+    const name = [user.first_name,user.last_name].filter(Boolean).join(" ") || user.username || "Клиент";
+    const created = await pool.query("INSERT INTO wallet_topups(customer_id,customer_name,amount,status) VALUES($1,$2,$3,'awaiting_receipt') RETURNING id", [String(user.id), name, amount]);
+    const id = created.rows[0].id;
+    await bot.sendMessage(ADMIN_ID, `💳 ЗАПРОС НА ПОПОЛНЕНИЕ КОШЕЛЬКА #${id}
+Клиент: ${name}
+Telegram ID: ${user.id}
+Сумма: ${money(amount)}
+
+Передайте клиенту реквизиты вручную. После оплаты клиент отправит чек.`);
+    await bot.sendMessage(user.id, `Заявка на пополнение #${id} создана на сумму ${money(amount)}. Администратор @viphouse_admin отправит реквизиты вручную. После оплаты вернитесь в профиль и отправьте чек.`);
+    res.json({ ok: true, topupId: id });
+  } catch (error) { console.error("Top-up create error:", error); res.status(500).json({ error: "Не удалось создать заявку" }); }
+});
+
+app.post("/api/wallet/topups/:id/receipt", async (req, res) => {
+  try {
+    const user = verifyTelegram(req.body.initData);
+    if (!user?.id) return res.status(401).json({ error: "Unauthorized" });
+    const { image, mimeType } = req.body;
+    if (!image || !["image/jpeg","image/png","image/webp"].includes(mimeType)) return res.status(400).json({ error: "Нужна фотография чека" });
+    const buffer = Buffer.from(image,"base64");
+    if (!buffer.length || buffer.length > 5*1024*1024) return res.status(400).json({ error: "Размер чека должен быть до 5 МБ" });
+    const updated = await pool.query("UPDATE wallet_topups SET receipt=$1,receipt_type=$2,status='receipt_sent' WHERE id=$3 AND customer_id=$4 AND status='awaiting_receipt' RETURNING *", [buffer,mimeType,req.params.id,String(user.id)]);
+    if (!updated.rows.length) return res.status(400).json({ error: "Заявка не найдена или чек уже отправлен" });
+    const topup=updated.rows[0];
+    await bot.sendPhoto(ADMIN_ID,buffer,{caption:`🧾 ЧЕК ПОПОЛНЕНИЯ КОШЕЛЬКА #${topup.id}
+Клиент: ${topup.customer_name}
+Сумма: ${money(topup.amount)}
+
+Проверьте поступление денег вручную.` ,reply_markup:{inline_keyboard:[[{text:"✅ Подтвердить и зачислить",callback_data:`topup_ok_${topup.id}`},{text:"❌ Отклонить",callback_data:`topup_no_${topup.id}`}]]}});
+    res.json({ok:true});
+  } catch(error) { console.error("Top-up receipt error:",error); res.status(500).json({error:"Не удалось отправить чек"}); }
+});
 
 app.get("/healthz", async (req, res) => {
   try {
