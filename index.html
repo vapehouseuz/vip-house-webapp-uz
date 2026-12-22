@@ -310,6 +310,20 @@ html, body {
  border-radius:12px;background:#17181d;color:#e8c777;font:inherit
 }
 
+
+/* VIP HOUSE accepted-order thank-you notice */
+#orderStatusPanel .order-welcome-notice{
+  width:100%;box-sizing:border-box;margin:16px 0 18px;padding:17px 16px;
+  border:1px solid rgba(228,196,119,.58);border-radius:17px;
+  background:radial-gradient(ellipse at top right,rgba(218,185,105,.16),transparent 58%),
+             linear-gradient(145deg,#211f1b,#111216);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 28px rgba(0,0,0,.24);
+  text-align:center;overflow-wrap:anywhere;
+}
+#orderStatusPanel .order-welcome-icon{color:#e8c777;font-size:25px;line-height:1.2;margin-bottom:7px}
+#orderStatusPanel .order-welcome-title{color:#f0d38b;font-size:clamp(17px,4.8vw,21px);font-weight:800;line-height:1.35;margin-bottom:8px}
+#orderStatusPanel .order-welcome-notice p{margin:0;color:#e2ded4;font-size:14px;line-height:1.65}
+
 </style>
 </head>
 <body>
@@ -842,6 +856,21 @@ function showSavedOrder(){
   panel.classList.add("order-enter");
   refreshOrder().catch(()=>{});
 }
+const orderWelcomeNotice = {
+  ru: {
+    title: "Спасибо! Ваш заказ принят",
+    body: "Мы приняли ваш заказ и готовим его к отправке. После подготовки он будет отправлен вам посылкой. Подробности и текущий статус заказа вы всегда можете посмотреть здесь, в разделе «Мой заказ»."
+  },
+  uz: {
+    title: "Rahmat! Buyurtmangiz qabul qilindi",
+    body: "Buyurtmangizni qabul qildik va jo‘natishga tayyorlayapmiz. Tayyor bo‘lgach, buyurtmangiz sizga posilka orqali yuboriladi. Buyurtma tafsilotlari va joriy holatini shu yerdagi «Buyurtmam» bo‘limida ko‘rishingiz mumkin."
+  },
+  uzc: {
+    title: "Раҳмат! Буюртмангиз қабул қилинди",
+    body: "Буюртмангизни қабул қилдик ва жўнатишга тайёрлаяпмиз. Тайёр бўлгач, буюртмангиз сизга посилка орқали юборилади. Буюртма тафсилотлари ва жорий ҳолатини шу ердаги «Буюртмам» бўлимида кўришингиз мумкин."
+  }
+};
+
 function renderOrderPanel(order){
   const panel=ensureOrderPanel();
   const wasVisible=panel.style.display==="block";
@@ -857,6 +886,12 @@ function renderOrderPanel(order){
         <div class="order-kicker">${orderText("orderDetails")}</div>
         <h2>${orderText("orderTitle")}${escapeHTML(order.id)}</h2>
         <div class="order-status-pill"><span class="pulse-dot"></span><span id="orderStatusText"></span></div>
+        ${["queued","waiting_payment","receipt_sent","paid"].includes(order.status) ? `
+        <section class="order-welcome-notice">
+          <div class="order-welcome-icon">✦</div>
+          <div class="order-welcome-title">${orderWelcomeNotice[lang].title}</div>
+          <p>${orderWelcomeNotice[lang].body}</p>
+        </section>` : ""}
         <div class="order-steps"><div class="step active"><i>1</i><span>${orderText("created")}</span></div><div class="step"><i>2</i><span>${orderText("paymentStep")}</span></div><div class="step"><i>3</i><span>${orderText("done")}</span></div></div>
         <div id="paymentInfo" class="order-payment"></div>
         <button id="closeOrderPanel" class="order-close">${orderText("close")}</button>
