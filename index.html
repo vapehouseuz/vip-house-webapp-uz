@@ -265,6 +265,51 @@ html, body {
   }
 }
 
+
+/* VIP HOUSE custom black-and-gold region/district picker */
+.vip-picker-trigger{
+ display:flex!important;align-items:center;justify-content:space-between;gap:12px;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ min-height:58px!important;padding:14px 16px!important;margin:7px 0!important;
+ box-sizing:border-box!important;border:1px solid rgba(228,196,119,.62)!important;
+ border-radius:15px!important;background:linear-gradient(135deg,#252329,#101115)!important;
+ color:#f5e7c2!important;font:inherit!important;font-size:16px!important;text-align:left!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 18px rgba(0,0,0,.22)!important;
+}
+.vip-picker-trigger:disabled{opacity:.5!important}
+.vip-picker-trigger .vip-picker-arrow{color:#e4c477;font-size:20px;flex:none}
+.vip-picker-overlay{
+ position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
+ padding:16px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px);box-sizing:border-box;
+}
+.vip-picker-overlay.open{display:flex}
+.vip-picker-dialog{
+ width:100%;max-width:520px;max-height:min(78vh,680px);display:flex;flex-direction:column;
+ overflow:hidden;box-sizing:border-box;border:1px solid rgba(228,196,119,.7);
+ border-radius:20px;background:linear-gradient(145deg,#202126,#101115);
+ box-shadow:0 24px 70px rgba(0,0,0,.65)
+}
+.vip-picker-heading{
+ padding:17px 18px;border-bottom:1px solid rgba(228,196,119,.28);
+ color:#e8c777;font-weight:700;font-size:18px;text-align:center
+}
+.vip-picker-list{overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 12px}
+.vip-picker-option{
+ display:block;width:100%;padding:15px 14px;margin:5px 0;box-sizing:border-box;
+ border:1px solid rgba(228,196,119,.18);border-radius:12px;
+ background:linear-gradient(135deg,#1a1b20,#121317);color:#f5e7c2;
+ text-align:left;font:inherit;font-size:16px
+}
+.vip-picker-option:active,.vip-picker-option.selected{
+ border-color:#e8c777;background:linear-gradient(135deg,rgba(218,185,105,.22),#17181d);
+ color:#ffe3a0
+}
+.vip-picker-option.selected:after{content:" ✓";float:right;color:#e8c777;font-weight:700}
+.vip-picker-cancel{
+ margin:0 12px 12px;padding:12px;border:1px solid rgba(228,196,119,.4);
+ border-radius:12px;background:#17181d;color:#e8c777;font:inherit
+}
+
 </style>
 </head>
 <body>
@@ -338,7 +383,7 @@ html, body {
         style="width:100%;padding:14px;margin:7px 0">
 
       <label id="regionLabel" for="customerRegion" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Регион доставки</label>
-      <select id="customerRegion" required style="width:100%;padding:14px;margin:7px 0;background:#111318">
+      <select id="customerRegion" required aria-hidden="true" tabindex="-1" style="display:none !important;width:100%;padding:14px;margin:7px 0;background:#111318">
         <option value="">Выберите регион</option>
         <option>Республика Каракалпакстан</option><option>Андижанская область</option>
         <option>Бухарская область</option><option>Джизакская область</option>
@@ -350,7 +395,7 @@ html, body {
       </select>
 
       <label id="districtLabel" for="customerDistrict" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Выберите район</label>
-      <select id="customerDistrict" required style="width:100%;padding:14px;margin:7px 0;background:#111318" disabled>
+      <select id="customerDistrict" required aria-hidden="true" tabindex="-1" style="display:none !important;width:100%;padding:14px;margin:7px 0;background:#111318" disabled>
         <option value="">Сначала выберите регион</option>
       </select>
 
@@ -509,6 +554,7 @@ function fillDistricts(){
    const option=document.createElement("option");option.value=name;option.textContent=districtDisplay(name);district.appendChild(option);
  });
  if(previous && list?.includes(previous))district.value=previous;
+ document.getElementById("customerDistrictPicker")?.dispatchEvent(new Event("vip-sync"));
 }
 
 function setPromoLanguage(){
@@ -572,6 +618,7 @@ document.getElementById("customerAddress").placeholder=orderWords[lang].addressH
 document.getElementById("footerTagline").textContent={ru:"МАГАЗИН ПРЕМИАЛЬНОЙ ТЕХНИКИ",uz:"PREMIUM TEXNOLOGIYALAR DO‘KONI",uzc:"ПРЕМИУМ ТЕХНОЛОГИЯЛАР ДЎКОНИ"}[lang];
 document.getElementById("footerPromise").textContent={ru:"© 2026 · КАЧЕСТВО · СТИЛЬ · ДОВЕРИЕ",uz:"© 2026 · SIFAT · USLUB · ISHONCH",uzc:"© 2026 · СИФАТ · УСЛУБ · ИШОНЧ"}[lang];
 fillDistricts();
+window.dispatchEvent(new Event("vip-language-change"));
 
 renderCategories();
 render();
@@ -579,6 +626,73 @@ syncBotLanguage();
 }
 
 document.getElementById("customerRegion")?.addEventListener("change",fillDistricts);
+
+
+// Replace Android's native select popup with a branded VIP HOUSE picker.
+(function initVipPickers(){
+ const labels={
+  ru:{region:"Выберите город / регион",district:"Выберите район",disabled:"Сначала выберите регион",titleRegion:"Выберите город / регион",titleDistrict:"Выберите район",close:"Закрыть"},
+  uz:{region:"Shahar / viloyatni tanlang",district:"Tumanni tanlang",disabled:"Avval viloyatni tanlang",titleRegion:"Shahar / viloyatni tanlang",titleDistrict:"Tumanni tanlang",close:"Yopish"},
+  uzc:{region:"Шаҳар / вилоятни танланг",district:"Туманни танланг",disabled:"Аввал вилоятни танланг",titleRegion:"Шаҳар / вилоятни танланг",titleDistrict:"Туманни танланг",close:"Ёпиш"}
+ };
+ function current(){return labels[lang]||labels.ru}
+ function setup(id,type){
+  const select=document.getElementById(id); if(!select)return;
+  const trigger=document.createElement("button");
+  trigger.type="button";trigger.className="vip-picker-trigger";trigger.id=id+"Picker";
+  trigger.innerHTML='<span class="vip-picker-value"></span><span class="vip-picker-arrow">⌄</span>';
+  select.insertAdjacentElement("afterend",trigger);
+  const overlay=document.createElement("div");
+  overlay.className="vip-picker-overlay";
+  overlay.innerHTML='<div class="vip-picker-dialog" role="dialog" aria-modal="true"><div class="vip-picker-heading"></div><div class="vip-picker-list"></div><button type="button" class="vip-picker-cancel"></button></div>';
+  document.body.appendChild(overlay);
+  const heading=overlay.querySelector(".vip-picker-heading");
+  const list=overlay.querySelector(".vip-picker-list");
+  const cancel=overlay.querySelector(".vip-picker-cancel");
+  function sync(){
+   const text=select.selectedIndex>=0 && select.value ? select.options[select.selectedIndex].text : (type==="region"?current().region:(select.disabled?current().disabled:current().district));
+   trigger.querySelector(".vip-picker-value").textContent=text;
+   trigger.disabled=select.disabled;
+  }
+  function close(){overlay.classList.remove("open")}
+  function open(){
+   if(select.disabled)return;
+   heading.textContent=type==="region"?current().titleRegion:current().titleDistrict;
+   cancel.textContent=current().close;
+   list.innerHTML="";
+   [...select.options].forEach((opt,index)=>{
+    if(!opt.value)return;
+    const b=document.createElement("button");b.type="button";b.className="vip-picker-option";
+    b.textContent=opt.textContent;
+    if(opt.value===select.value)b.classList.add("selected");
+    b.addEventListener("click",()=>{
+      select.value=opt.value;
+      select.dispatchEvent(new Event("change",{bubbles:true}));
+      sync();
+      if(type==="region"){
+       const d=document.getElementById("customerDistrict");
+       d?.dispatchEvent(new Event("change",{bubbles:true}));
+       document.getElementById("customerDistrictPicker")?.dispatchEvent(new Event("vip-sync"));
+      }
+      close();
+    });
+    list.appendChild(b);
+   });
+   overlay.classList.add("open");
+   list.scrollTop=0;
+  }
+  trigger.addEventListener("click",open);
+  cancel.addEventListener("click",close);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)close()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+  select.addEventListener("change",sync);
+  trigger.addEventListener("vip-sync",sync);
+  window.addEventListener("vip-language-change",sync);
+  sync();
+ }
+ setup("customerRegion","region");
+ setup("customerDistrict","district");
+})();
 
 const phoneInput=document.getElementById("customerPhone");
 function formatUzPhone(raw){
