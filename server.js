@@ -174,22 +174,8 @@ async function adminMenu(chatId) {
 }
 
 
-function miniAppMenuText(language) {
-  return language === "uz" ? "Do‘konni ochish" : language === "uzc" ? "Дўконни очиш" : "Открыть магазин";
-}
-async function setCustomerMenuButton(chatId, language) {
-  try {
-    await bot.setChatMenuButton(chatId, {
-      menu_button: {
-        type: "web_app",
-        text: miniAppMenuText(language),
-        web_app: { url: "https://vip-house-webapp-uz.onrender.com" }
-      }
-    });
-  } catch (error) {
-    console.error("Could not update customer menu button:", error.message);
-  }
-}
+// Кнопка Mini App настраивается один раз через BotFather.
+// Не меняем её через setChatMenuButton для каждого пользователя.
 
 function languageText(lang, ru, uz, uzc) {
   if (lang === "uz") return uz;
@@ -309,35 +295,6 @@ async function orderKeyboard(orderId) {
   };
 }
 
-bot.onText(/\/start/, async (msg) => {
-  if (isAdmin(msg.from.id)) return adminMenu(msg.chat.id);
-  try {
-    const saved = await pool.query("SELECT language FROM customer_settings WHERE customer_id=$1", [String(msg.from.id)]);
-    const language = saved.rows[0]?.language || "ru";
-    await setCustomerMenuButton(msg.chat.id, language);
-    const welcome = languageText(
-      language,
-      "Добро пожаловать в VIP HOUSE! Откройте магазин через кнопку меню. Чтобы изменить язык, отправьте /language.",
-      "VIP HOUSE ga xush kelibsiz! Do‘konni menyu tugmasi orqali oching. Tilni o‘zgartirish uchun /language yuboring.",
-      "VIP HOUSE га хуш келибсиз! Дўконни меню тугмаси орқали очинг. Тилни ўзгартириш учун /language юборинг."
-    );
-    await bot.sendMessage(msg.chat.id, welcome);
-  } catch (error) {
-    console.error("Customer start error:", error);
-    await bot.sendMessage(msg.chat.id, "Добро пожаловать в VIP HOUSE!");
-  }
-});
-
-bot.onText(/\/language/, async (msg) => {
-  await bot.sendMessage(msg.chat.id, "Выберите язык / Tilni tanlang / Тилни танланг:", {
-    reply_markup: { inline_keyboard: [
-      [{ text: "Русский", callback_data: "lang_ru" }],
-      [{ text: "O‘zbekcha (lotin)", callback_data: "lang_uz" }],
-      [{ text: "Ўзбекча (кирилл)", callback_data: "lang_uzc" }]
-    ]}
-  });
-});
-
 bot.on("callback_query", async (query) => {
   if (String(query.data || "").startsWith("lang_")) {
     const language = query.data.slice(5);
@@ -347,7 +304,6 @@ bot.on("callback_query", async (query) => {
          ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`,
         [String(query.from.id), language]
       );
-      await setCustomerMenuButton(query.message.chat.id, language);
       const confirmation = languageText(language, "Язык изменён на русский.", "Til o‘zbekcha (lotin) ga o‘zgartirildi.", "Тил ўзбекча (кирилл) га ўзгартирилди.");
       await bot.answerCallbackQuery(query.id, { text: confirmation });
       await bot.sendMessage(query.message.chat.id, confirmation);
@@ -462,18 +418,40 @@ bot.on("message", async (msg) => {
   const userId = String(msg.from.id);
   const textMessage = (msg.text || "").trim();
 
-  // Language selection is available to every customer, not only the administrator.
+  // Единая обработка команд клиента. /start показывает приветствие,
+  // /language открывает выбор языка. Кнопка Mini App остаётся в настройках BotFather.
   if (textMessage === "/start" || textMessage === "/language" || textMessage === "/lang") {
-    const saved = await pool.query("SELECT language FROM customer_settings WHERE customer_id=$1", [userId]);
+    const saved = await pool.query(
+      "SELECT language FROM customer_settings WHERE customer_id=$1",
+      [userId]
+    );
     const current = saved.rows[0]?.language || "ru";
-    const prompt = languageText(current, "Выберите язык VIP HOUSE:", "VIP HOUSE tilini tanlang:", "VIP HOUSE тилини танланг:");
-    return bot.sendMessage(chatId, prompt, {
-      reply_markup: { inline_keyboard: [
-        [{ text: "🇷🇺 Русский", callback_data: "lang_ru" }],
-        [{ text: "🇺🇿 O‘zbekcha", callback_data: "lang_uz" }],
-        [{ text: "🇺🇿 Ўзбекча", callback_data: "lang_uzc" }]
-      ] }
-    });
+
+    if (textMessage === "/language" || textMessage === "/lang") {
+      const prompt = languageText(
+        current,
+        "Выберите язык VIP HOUSE:",
+        "VIP HOUSE tilini tanlang:",
+        "VIP HOUSE тилини танланг:"
+      );
+      return bot.sendMessage(chatId, prompt, {
+        reply_markup: { inline_keyboard: [
+          [{ text: "🇷🇺 Русский", callback_data: "lang_ru" }],
+          [{ text: "🇺🇿 O‘zbekcha", callback_data: "lang_uz" }],
+          [{ text: "🇺🇿 Ўзбекча", callback_data: "lang_uzc" }]
+        ] }
+      });
+    }
+
+    if (isAdmin(msg.from.id)) return adminMenu(chatId);
+
+    const welcome = languageText(
+      current,
+      "Добро пожаловать в VIP HOUSE! Откройте магазин кнопкой меню внизу. Для смены языка отправьте /language.",
+      "VIP HOUSE ga xush kelibsiz! Do‘konni pastdagi menyu tugmasi orqali oching. Tilni almashtirish uchun /language yuboring.",
+      "VIP HOUSE га хуш келибсиз! Дўконни пастдаги меню тугмаси орқали очинг. Тилни алмаштириш учун /language юборинг."
+    );
+    return bot.sendMessage(chatId, welcome);
   }
 
   if (!isAdmin(msg.from.id)) return;
@@ -629,7 +607,6 @@ app.post("/api/user/language", async (req, res) => {
        ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`,
       [String(user.id), language]
     );
-    await setCustomerMenuButton(user.id, language);
     return res.json({ ok: true, language });
   } catch (error) {
     console.error("Language save error:", error);
@@ -663,7 +640,7 @@ app.post("/api/orders", async (req, res) => {
 
     const { name, phone, address, language, items } = req.body;
 
-    if (!phone || !address || !Array.isArray(items) || !items.length) {
+    if (!phone || !Array.isArray(items) || !items.length) {
       return res.status(400).json({ error: "Заполните данные заказа" });
     }
 
@@ -709,6 +686,14 @@ app.post("/api/orders", async (req, res) => {
 
     const status = canAccept ? "queued" : "queued";
 
+    const selectedLanguage = ["ru", "uz", "uzc"].includes(language) ? language : "ru";
+
+    await pool.query(
+      `INSERT INTO customer_settings(customer_id,language) VALUES($1,$2)
+       ON CONFLICT(customer_id) DO UPDATE SET language=EXCLUDED.language`,
+      [String(user.id), selectedLanguage]
+    );
+
     const created = await pool.query(
       `INSERT INTO orders
        (customer_id,customer_name,phone,address,language,items,total,status)
@@ -718,8 +703,8 @@ app.post("/api/orders", async (req, res) => {
         String(user.id),
         name || user.first_name || "",
         phone,
-        address,
-        ["ru", "uz", "uzc"].includes(language) ? language : "ru",
+        address || "",
+        selectedLanguage,
         JSON.stringify(cleanItems),
         total,
         status
