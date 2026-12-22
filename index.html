@@ -610,7 +610,6 @@ function setLanguage(nextLanguage){
 const requested=nextLanguage || document.getElementById("lang").value;
 if(!["ru","uz","uzc"].includes(requested))return;
 lang=requested;
-languageChangeVersion++;
 document.getElementById("lang").value=lang;
 try{localStorage.setItem(LANG_KEY,lang)}catch(e){}
 setPromoLanguage();
@@ -648,6 +647,8 @@ if(region){
  const old=region.value; region.innerHTML=`<option value="">${orderWords[lang].chooseRegion}</option>`+
  regionNames[lang].map((name,i)=>`<option value="${i}">${name}</option>`).join("");
  if(old)region.value=old;
+
+ syncBotLanguage();
 }
 document.getElementById("phoneLabel").textContent=orderWords[lang].phone;
 document.getElementById("regionLabel").textContent=orderWords[lang].region;
@@ -976,16 +977,21 @@ async function submitOrder(){
 document.getElementById("lang").addEventListener("change",setLanguage);
 const languageToggle=document.getElementById("languageToggle");
 const languageMenu=document.getElementById("languageMenu");
-languageToggle?.addEventListener("click",()=>languageMenu.classList.toggle("open"));
-languageMenu?.querySelectorAll("[data-lang]").forEach(btn=>btn.addEventListener("click",(event)=>{
-  event.preventDefault();
-  event.stopPropagation();
-  const selectedLanguage=btn.getAttribute("data-lang");
-  if(!["ru","uz","uzc"].includes(selectedLanguage))return;
-  document.getElementById("lang").value=selectedLanguage;
-  setLanguage(selectedLanguage);
+languageToggle?.addEventListener("click",e=>{
+  e.preventDefault();
+  e.stopPropagation();
+  languageMenu?.classList.toggle("open");
+});
+languageMenu?.addEventListener("click",e=>{
+  const button=e.target.closest("button[data-lang]");
+  if(!button)return;
+  e.preventDefault();
+  e.stopPropagation();
+  const selected=button.getAttribute("data-lang");
+  if(!["ru","uz","uzc"].includes(selected))return;
+  setLanguage(selected);
   languageMenu.classList.remove("open");
-}));
+});
 document.addEventListener("click",e=>{
   if(!e.target.closest(".language-picker"))languageMenu?.classList.remove("open");
 });
@@ -993,15 +999,19 @@ loadProducts();
 loadBillboards();
 loadHomepageSettings();
 startPromo();
+let languageSelectionVersion=0;
+const originalSetLanguage=setLanguage;
+setLanguage=function(nextLanguage){
+  if(nextLanguage) languageSelectionVersion++;
+  return originalSetLanguage(nextLanguage);
+};
 (async()=>{
-  // Сначала применяем сохранённый на устройстве язык, чтобы поздний ответ
-  // сервера не сбрасывал выбор пользователя обратно на русский.
   let localLang=null;
   try{
     const saved=localStorage.getItem(LANG_KEY);
     if(["ru","uz","uzc"].includes(saved))localLang=saved;
   }catch(e){}
-  const versionAtStart=languageChangeVersion;
+  const versionAtStart=languageSelectionVersion;
   if(localLang) setLanguage(localLang);
   const tg=telegramApp();
   if(tg?.initData){
@@ -1012,14 +1022,14 @@ startPromo();
       });
       if(response.ok){
         const data=await response.json();
-        if(!localLang && versionAtStart===languageChangeVersion &&
+        if(!localLang && versionAtStart===languageSelectionVersion &&
            ["ru","uz","uzc"].includes(data.language)){
           setLanguage(data.language);
         }
       }
     }catch(e){console.warn("Could not load saved language",e)}
   }
-  if(!localLang && versionAtStart===languageChangeVersion) setLanguage("ru");
+  if(!localLang && versionAtStart===languageSelectionVersion) setLanguage("ru");
   restoreLastOrder();
 })();
 if (window.Telegram && window.Telegram.WebApp) {
