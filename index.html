@@ -40,6 +40,13 @@ h2{color:var(--gold);text-align:center;margin:25px 0;font-size:24px;letter-spaci
 #products{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;padding:12px 15px 100px;max-width:1050px;margin:auto}
 .product{position:relative;background:linear-gradient(160deg,#202127,#131419 75%);border:1px solid rgba(228,196,119,.2);border-radius:19px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.22);transition:transform .2s,border-color .2s}
 .product:hover{transform:translateY(-3px);border-color:rgba(228,196,119,.55)}
+.best-seller-badge{
+ display:inline-flex;align-items:center;gap:5px;margin:0 0 9px;padding:6px 10px;
+ border-radius:999px;color:#211707;
+ background:linear-gradient(135deg,#f3d98f,#bd9143);
+ border:1px solid rgba(255,231,168,.65);font-size:10px;font-weight:900;
+ letter-spacing:.45px;box-shadow:0 4px 14px rgba(197,151,63,.2)
+}
 .product img{width:100%;height:175px;object-fit:contain;background:radial-gradient(ellipse,#29251e,#111216 72%);padding:12px}
 .placeholder{height:175px;display:grid;place-items:center;color:var(--gold);font-size:40px;font-weight:900;letter-spacing:4px;background:radial-gradient(ellipse,#30291e,#121318 72%)}
 .info{padding:14px}
@@ -299,7 +306,7 @@ welcome:"Добро пожаловать в VIP HOUSE",
 description:"Премиальная техника. Качество и стиль.",
 catalog:"НАШ КАТАЛОГ",search:"Поиск товаров...",
 all:"Все товары",categories:["Смартфоны","Наушники","Часы","Ноутбуки"],
-add:"Добавить в корзину",cart:"Корзина",empty:"Товаров пока нет",
+add:"Добавить в корзину",bestSeller:"ХИТ ПРОДАЖ",cart:"Корзина",empty:"Товаров пока нет",
 close:"Закрыть",checkout:"Оформить заказ",order:"Скопировать заказ",added:"Добавлено!",
 loading:"Загрузка товаров...",error:"Не удалось загрузить товары.",
 noResults:"Товары не найдены",refresh:"Обновить каталог",
@@ -311,7 +318,7 @@ welcome:"VIP HOUSE ga xush kelibsiz",
 description:"Premium texnika. Sifat va uslub.",
 catalog:"MAHSULOTLARIMIZ",search:"Mahsulot qidirish...",
 all:"Barcha mahsulotlar",categories:["Smartfonlar","Quloqchinlar","Soatlar","Noutbuklar"],
-add:"Savatga qo‘shish",cart:"Savatcha",empty:"Hozircha mahsulot yo‘q",
+add:"Savatga qo‘shish",bestSeller:"ENG KO‘P SOTILGAN",cart:"Savatcha",empty:"Hozircha mahsulot yo‘q",
 close:"Yopish",checkout:"Buyurtma berish",order:"Buyurtmani nusxalash",added:"Qo‘shildi!",
 loading:"Mahsulotlar yuklanmoqda...",error:"Mahsulotlarni yuklab bo‘lmadi.",
 noResults:"Mahsulot topilmadi",refresh:"Katalogni yangilash",
@@ -323,7 +330,7 @@ welcome:"VIP HOUSE га хуш келибсиз",
 description:"Премиум техника. Сифат ва услуб.",
 catalog:"МАҲСУЛОТЛАРИМИЗ",search:"Маҳсулот қидириш...",
 all:"Барча маҳсулотлар",categories:["Смартфонлар","Қулоқчинлар","Соатлар","Ноутбуклар"],
-add:"Саватга қўшиш",cart:"Саватча",empty:"Ҳозирча маҳсулот йўқ",
+add:"Саватга қўшиш",bestSeller:"ЭНГ КЎП СОТИЛГАН",cart:"Саватча",empty:"Ҳозирча маҳсулот йўқ",
 close:"Ёпиш",checkout:"Буюртма бериш",order:"Буюртмани нусхалаш",added:"Қўшилди!",
 loading:"Маҳсулотлар юкланмоқда...",error:"Маҳсулотларни юклаб бўлмади.",
 noResults:"Маҳсулот топилмади",refresh:"Каталогни янгилаш",
@@ -563,11 +570,18 @@ let list=products.filter(p=>
 );
 let box=document.getElementById("products");
 if(!list.length){box.innerHTML=`<p class="empty">${products.length?t("noResults"):t("empty")}</p>`;return}
+const ranked=[...products]
+ .filter(p=>Number(p.sold_count||0)>0)
+ .sort((a,b)=>Number(b.sold_count||0)-Number(a.sold_count||0)||Number(a.id)-Number(b.id));
+const topRanks=new Map(ranked.slice(0,3).map((p,i)=>[Number(p.id),i+1]));
 box.innerHTML=list.map(p=>{
 let src=photoSource(p.photo);
+const rank=topRanks.get(Number(p.id));
+const badge=rank?`<div class="best-seller-badge">★ ${t("bestSeller")}${rank===1?"":" #"+rank}</div>`:"";
 return `<article class="product">
 ${src?`<img src="${escapeAttr(src)}" alt="${escapeHTML(p.name)}" onerror="this.outerHTML='<div class=placeholder>VIP</div>'">`:`<div class="placeholder">VIP</div>`}
 <div class="info">
+${badge}
 <h3>${escapeHTML(p.name)}</h3>
 <p>${escapeHTML(p.description||"")}</p>
 <div class="price">${money(p.price)}</div>
