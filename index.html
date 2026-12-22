@@ -606,8 +606,11 @@ function applyHomepageSettings(){
  setText("footerPromise","footer_promise",lang==="ru"?"© 2026 · КАЧЕСТВО · СТИЛЬ · ДОВЕРИЕ":lang==="uz"?"© 2026 · SIFAT · USLUB · ISHONCH":"© 2026 · СИФАТ · УСЛУБ · ИШОНЧ");
 }
 
-function setLanguage(){
-lang=document.getElementById("lang").value;
+function setLanguage(nextLanguage){
+const requested=nextLanguage || document.getElementById("lang").value;
+if(!["ru","uz","uzc"].includes(requested))return;
+lang=requested;
+document.getElementById("lang").value=lang;
 try{localStorage.setItem(LANG_KEY,lang)}catch(e){}
 setPromoLanguage();
 if(liveBillboards.length){loadBillboards();}
@@ -617,6 +620,13 @@ document.getElementById("welcome").textContent=t("welcome");
 document.getElementById("description").textContent=t("description");
 applyHomepageSettings();
 document.getElementById("catalogTitle").textContent=t("catalog");
+setPromoLanguage();
+const languageNames={ru:"🇷🇺 RU",uz:"🇺🇿 UZ",uzc:"🇺🇿 ЎЗ"};
+document.getElementById("languageCurrent").textContent=languageNames[lang];
+document.getElementById("languageToggle").setAttribute("aria-label",
+  lang==="ru"?"Выбрать язык":lang==="uz"?"Tilni tanlang":"Тилни танланг");
+document.getElementById("promoEyebrow").textContent=({ru:"VIP HOUSE • СПЕЦИАЛЬНО",uz:"VIP HOUSE • MAXSUS",uzc:"VIP HOUSE • МАХСУС"})[lang];
+
 document.getElementById("search").placeholder=t("search");
 document.getElementById("cartTitle").textContent=t("cart");
 document.getElementById("closeCartBtn").textContent=t("close");
@@ -969,8 +979,7 @@ const languageToggle=document.getElementById("languageToggle");
 const languageMenu=document.getElementById("languageMenu");
 languageToggle?.addEventListener("click",()=>languageMenu.classList.toggle("open"));
 languageMenu?.querySelectorAll("[data-lang]").forEach(btn=>btn.addEventListener("click",()=>{
-  document.getElementById("lang").value=btn.dataset.lang;
-  setLanguage();
+  setLanguage(btn.dataset.lang);
   languageMenu.classList.remove("open");
 }));
 document.addEventListener("click",e=>{
@@ -981,15 +990,16 @@ loadBillboards();
 loadHomepageSettings();
 startPromo();
 (async()=>{
-  try{const localLang=localStorage.getItem(LANG_KEY);if(["ru","uz","uzc"].includes(localLang))document.getElementById("lang").value=localLang}catch(e){}
+  let initialLang="ru";
+  try{const localLang=localStorage.getItem(LANG_KEY);if(["ru","uz","uzc"].includes(localLang))initialLang=localLang}catch(e){}
   const tg=telegramApp();
   if(tg?.initData){
     try{
       const response=await fetch("/api/user/language",{method:"GET",headers:{"X-Telegram-Init-Data":tg.initData}});
-      if(response.ok){const data=await response.json();if(["ru","uz","uzc"].includes(data.language))document.getElementById("lang").value=data.language;}
+      if(response.ok){const data=await response.json();if(["ru","uz","uzc"].includes(data.language))initialLang=data.language;}
     }catch(e){console.warn("Could not load saved language",e)}
   }
-  setLanguage();
+  setLanguage(initialLang);
   restoreLastOrder();
 })();
 if (window.Telegram && window.Telegram.WebApp) {
