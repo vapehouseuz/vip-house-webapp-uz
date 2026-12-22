@@ -205,7 +205,8 @@ const adminKeyboard = {
       ["⚙️ Лимит оплат", "⏱ Таймер оплаты"],
       ["➕ Добавить товар", "📦 Все товары"],
       ["✏️ Изменить товар", "🗑 Удалить товар"],
-      ["🗂 Категории каталога", "🎯 Биллборды / акции"]
+      ["🗂 Категории каталога", "🎯 Биллборды / акции"],
+      ["🏠 Дизайн главной страницы"]
     ],
     resize_keyboard: true
   }
@@ -434,6 +435,39 @@ bot.on("callback_query", async (query) => {
     await bot.answerCallbackQuery(query.id, { text: r.rows.length ? "Баннер удалён" : "Баннер не найден" });
     if (r.rows.length) return bot.sendMessage(callbackChatId, `🗑 Баннер «${r.rows[0].title_ru}» удалён.`, adminKeyboard);
     return;
+  }
+
+  if (callbackData === "home_design") {
+    const fields = [
+      ["header_subtitle", "Подзаголовок шапки"],
+      ["hero_eyebrow", "Маленькая надпись над приветствием"],
+      ["hero_title", "Главный заголовок"],
+      ["hero_description", "Описание приветственного блока"],
+      ["hero_button", "Текст кнопки обновления каталога"],
+      ["footer_brand", "Надпись внизу сайта"],
+      ["footer_tagline", "Подзаголовок внизу сайта"],
+      ["footer_promise", "Нижняя строка / слоган"]
+    ];
+    const rows = fields.map(([key,label]) => ([{
+      text: label, callback_data: `home_edit_${key}`
+    }]));
+    rows.push([{text:"Готово",callback_data:"home_done"}]);
+    await bot.answerCallbackQuery(query.id);
+    return bot.sendMessage(callbackChatId,
+      "🏠 Дизайн главной страницы VIP HOUSE\n\nВыберите элемент для изменения. Для каждого элемента бот запросит русский, узбекский латиницей и узбекский кириллицей.",
+      {reply_markup:{inline_keyboard:rows}});
+  }
+  if (callbackData.startsWith("home_edit_")) {
+    const key = callbackData.slice("home_edit_".length);
+    const allowed = new Set(["header_subtitle","hero_eyebrow","hero_title","hero_description","hero_button","footer_brand","footer_tagline","footer_promise"]);
+    if (!allowed.has(key)) return bot.answerCallbackQuery(query.id,{text:"Неизвестный элемент"});
+    states[callbackChatId] = {step:"home_ru",homeKey:key,homeValues:{}};
+    await bot.answerCallbackQuery(query.id);
+    return bot.sendMessage(callbackChatId,"Введите новый текст на русском языке:");
+  }
+  if (callbackData === "home_done") {
+    await bot.answerCallbackQuery(query.id);
+    return bot.sendMessage(callbackChatId,"Настройки главной страницы сохранены.",adminKeyboard);
   }
 
   if (callbackData === "cat_add") {
@@ -1028,6 +1062,21 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
+app.get("/api/homepage-settings", async (req,res) => {
+  try {
+    const r = await pool.query("SELECT key,value FROM shop_settings WHERE key LIKE 'home_%'");
+    const settings = {};
+    for (const row of r.rows) {
+      try { settings[row.key] = JSON.parse(row.value); }
+      catch { settings[row.key] = row.value; }
+    }
+    res.json(settings);
+  } catch (e) {
+    console.error("[VIP HOUSE] homepage settings read failed:",e);
+    res.status(500).json({error:"Could not load homepage settings"});
+  }
+});
+
 app.get("/api/products", async (req, res) => {
   try {
     // Count units only from orders with payment confirmed by the administrator.
@@ -1249,6 +1298,26 @@ bot.on("message", async (msg) => {
     }
     if (state.step === "bill_photo") return bot.sendMessage(id,"Пожалуйста, отправьте фотографию как фото Telegram.");
     return;
+  }
+
+  if (state && state.step && state.step.startsWith("home_")) {
+    const value = String(msg.text || "").trim();
+    if (!value || value.length > 180) return bot.sendMessage(id,"Введите текст от 1 до 180 символов.");
+    if (state.step === "home_ru") {
+      state.homeValues.ru = value; state.step = "home_uz";
+      return bot.sendMessage(id,"Введите перевод на узбекском (латиница):");
+    }
+    if (state.step === "home_uz") {
+      state.homeValues.uz = value; state.step = "home_uzc";
+      return bot.sendMessage(id,"Введите перевод на узбекском (кириллица):");
+    }
+    if (state.step === "home_uzc") {
+      state.homeValues.uzc = value;
+      const key = state.homeKey;
+      await setSetting("home_" + key, JSON.stringify(state.homeValues));
+      delete states[id];
+      return bot.sendMessage(id,"✅ Текст сохранён на трёх языках. Обновите Mini App, чтобы увидеть изменения.",adminKeyboard);
+    }
   }
 
   if (!state || !state.product) return;
