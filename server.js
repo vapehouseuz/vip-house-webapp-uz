@@ -96,6 +96,24 @@ async function init() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS categories (
+      id SERIAL PRIMARY KEY,
+      name_ru TEXT NOT NULL UNIQUE,
+      name_uz TEXT NOT NULL,
+      name_uzc TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+  await pool.query(`
+    INSERT INTO categories(name_ru,name_uz,name_uzc) VALUES
+      ('Смартфоны','Smartfonlar','Смартфонлар'),
+      ('Наушники','Quloqchinlar','Қулоқчинлар'),
+      ('Часы','Soatlar','Соатлар'),
+      ('Ноутбуки','Noutbuklar','Ноутбуклар')
+    ON CONFLICT(name_ru) DO NOTHING
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS orders (
       id BIGSERIAL PRIMARY KEY,
       customer_id TEXT NOT NULL,
@@ -162,7 +180,8 @@ const adminKeyboard = {
       ["🟢 Приём ВКЛ", "🔴 Приём ВЫКЛ"],
       ["⚙️ Лимит оплат", "⏱ Таймер оплаты"],
       ["➕ Добавить товар", "📦 Все товары"],
-      ["✏️ Изменить товар", "🗑 Удалить товар"]
+      ["✏️ Изменить товар", "🗑 Удалить товар"],
+      ["🗂 Категории каталога"]
     ],
     resize_keyboard: true
   }
@@ -368,6 +387,41 @@ bot.on("callback_query", async (query) => {
     return bot.editMessageText("Удаление товара отменено.", {
       chat_id: callbackChatId, message_id: query.message.message_id
     });
+  }
+
+  if (callbackData === "cat_add") {
+    states[callbackChatId] = { step: "category_add_ru", category: {} };
+    await bot.answerCallbackQuery(query.id);
+    return bot.sendMessage(callbackChatId, "Введите название новой категории на русском языке:");
+  }
+  if (callbackData.startsWith("cat_edit_")) {
+    const catId = Number(callbackData.slice("cat_edit_".length));
+    const r = await pool.query("SELECT * FROM categories WHERE id=$1", [catId]);
+    if (!r.rows.length) return bot.answerCallbackQuery(query.id, { text: "Категория не найдена" });
+    states[callbackChatId] = { step: "category_edit_ru", categoryId: catId, category: {} };
+    await bot.answerCallbackQuery(query.id);
+    return bot.sendMessage(callbackChatId, `Новое название на русском для «${r.rows[0].name_ru}»:`);
+  }
+  if (callbackData.startsWith("cat_del_")) {
+    const catId = Number(callbackData.slice("cat_del_".length));
+    const r = await pool.query("SELECT * FROM categories WHERE id=$1", [catId]);
+    if (!r.rows.length) return bot.answerCallbackQuery(query.id, { text: "Категория не найдена" });
+    const used = await pool.query("SELECT COUNT(*) FROM products WHERE category=$1", [r.rows[0].name_ru]);
+    if (Number(used.rows[0].count) > 0) {
+      await bot.answerCallbackQuery(query.id, { text: "Сначала переместите товары из этой категории", show_alert: true });
+      return bot.sendMessage(callbackChatId, `Нельзя удалить «${r.rows[0].name_ru}»: в ней ${used.rows[0].count} товар(ов). Сначала измените категорию этих товаров.`);
+    }
+    await pool.query("DELETE FROM categories WHERE id=$1", [catId]);
+    await bot.answerCallbackQuery(query.id, { text: "Категория удалена" });
+    return bot.editMessageText(`🗑 Категория «${r.rows[0].name_ru}» удалена.`, { chat_id: callbackChatId, message_id: query.message.message_id });
+  }
+  if (callbackData.startsWith("pick_category_")) {
+    const catId = Number(callbackData.slice("pick_category_".length));
+    const r = await pool.query("SELECT name_ru FROM categories WHERE id=$1", [catId]);
+    if (!r.rows.length) return bot.answerCallbackQuery(query.id, { text: "Категория не найдена" });
+    states[callbackChatId] = { ...(states[callbackChatId] || {}), step: "name", product: { category: r.rows[0].name_ru } };
+    await bot.answerCallbackQuery(query.id, { text: r.rows[0].name_ru });
+    return bot.sendMessage(callbackChatId, "Название товара?");
   }
 
   const [action, idText] = callbackData.split("_");
@@ -938,6 +992,16 @@ app.get("/api/products", async (req, res) => {
   }
 });
 
+app.get("/api/categories", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT id,name_ru,name_uz,name_uzc FROM categories ORDER BY id ASC");
+    res.json(result.rows);
+  } catch (e) {
+    console.error("Categories load error:", e);
+    res.status(500).json({ error: "Categories database error" });
+  }
+});
+
 // Существующее управление товарами
 bot.on("message", async (msg) => {
   if (!isAdmin(msg.from.id)) return;
@@ -945,9 +1009,22 @@ bot.on("message", async (msg) => {
   const id = msg.chat.id;
   const state = states[id];
 
+  if (msg.text === "🗂 Категории каталога") {
+    delete states[id];
+    const cats = await pool.query("SELECT * FROM categories ORDER BY id ASC");
+    const rows = cats.rows.map(c => ([
+      { text: `✏️ ${c.name_ru}`.slice(0, 60), callback_data: `cat_edit_${c.id}` },
+      { text: "🗑", callback_data: `cat_del_${c.id}` }
+    ]));
+    rows.push([{ text: "➕ Добавить категорию", callback_data: "cat_add" }]);
+    return bot.sendMessage(id, "🗂 Управление категориями VIP HOUSE\n\nВыберите категорию для изменения или удаления:", { reply_markup: { inline_keyboard: rows } });
+  }
+
   if (msg.text === "➕ Добавить товар") {
-    states[id] = { step: "category", product: {} };
-    return bot.sendMessage(id, "Выбери категорию: Смартфоны, Наушники, Часы или Ноутбуки");
+    delete states[id];
+    const cats = await pool.query("SELECT id,name_ru FROM categories ORDER BY id ASC");
+    if (!cats.rows.length) return bot.sendMessage(id, "Сначала создайте категорию в разделе «Категории каталога».", adminKeyboard);
+    return bot.sendMessage(id, "Выберите категорию товара:", { reply_markup: { inline_keyboard: cats.rows.map(c => ([{ text: c.name_ru, callback_data: `pick_category_${c.id}` }])) } });
   }
 
   if (msg.text === "📦 Все товары") {
@@ -981,16 +1058,42 @@ bot.on("message", async (msg) => {
     return;
   }
 
-  if (!state || !state.product) return;
-
-  if (state.step === "category") {
-    if (!["Смартфоны", "Наушники", "Часы", "Ноутбуки"].includes(msg.text)) {
-      return bot.sendMessage(id, "Выбери одну из категорий.");
+  if (state && state.step && state.step.startsWith("category_")) {
+    const value = String(msg.text || "").trim();
+    if (!value || value.length > 40) return bot.sendMessage(id, "Введите название от 1 до 40 символов.");
+    if (state.step === "category_add_ru" || state.step === "category_edit_ru") {
+      state.category.name_ru = value;
+      state.step = state.step === "category_add_ru" ? "category_add_uz" : "category_edit_uz";
+      return bot.sendMessage(id, "Введите название на узбекском (латиница):");
     }
-    state.product.category = msg.text;
-    state.step = "name";
-    return bot.sendMessage(id, "Название товара?");
+    if (state.step === "category_add_uz" || state.step === "category_edit_uz") {
+      state.category.name_uz = value;
+      state.step = state.step === "category_add_uz" ? "category_add_uzc" : "category_edit_uzc";
+      return bot.sendMessage(id, "Введите название на узбекском (кириллица):");
+    }
+    if (state.step === "category_add_uzc" || state.step === "category_edit_uzc") {
+      state.category.name_uzc = value;
+      try {
+        if (state.step === "category_add_uzc") {
+          await pool.query("INSERT INTO categories(name_ru,name_uz,name_uzc) VALUES($1,$2,$3)", [state.category.name_ru,state.category.name_uz,state.category.name_uzc]);
+          delete states[id];
+          return bot.sendMessage(id, "✅ Категория добавлена на трёх языках.", adminKeyboard);
+        }
+        const old = await pool.query("SELECT name_ru FROM categories WHERE id=$1", [state.categoryId]);
+        if (!old.rows.length) { delete states[id]; return bot.sendMessage(id, "Категория не найдена.", adminKeyboard); }
+        await pool.query("UPDATE products SET category=$1 WHERE category=$2", [state.category.name_ru, old.rows[0].name_ru]);
+        await pool.query("UPDATE categories SET name_ru=$1,name_uz=$2,name_uzc=$3 WHERE id=$4", [state.category.name_ru,state.category.name_uz,state.category.name_uzc,state.categoryId]);
+        delete states[id];
+        return bot.sendMessage(id, "✅ Названия категории обновлены на трёх языках.", adminKeyboard);
+      } catch (e) {
+        console.error("Category save error:", e);
+        delete states[id];
+        return bot.sendMessage(id, "Не удалось сохранить категорию. Возможно, категория с таким русским названием уже существует.", adminKeyboard);
+      }
+    }
   }
+
+  if (!state || !state.product) return;
 
   if (state.step === "name") {
     state.product.name = msg.text;
