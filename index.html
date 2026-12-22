@@ -143,46 +143,23 @@ header{padding:24px 16px 18px}
 
 /* VIP HOUSE select controls */
 #customerRegion,#customerDistrict{
-  display:block !important;
-  appearance:none !important;
-  -webkit-appearance:none !important;
-  width:100% !important;
-  max-width:100% !important;
-  min-width:0 !important;
-  box-sizing:border-box !important;
+  appearance:none;-webkit-appearance:none;
   color:#f5e7c2 !important;
-  background-color:#141519 !important;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23e4c477' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
-    linear-gradient(135deg,#1c1d22,#101115) !important;
-  background-repeat:no-repeat,no-repeat !important;
-  background-position:right 15px center,center !important;
-  background-size:18px 18px,100% 100% !important;
-  border:1px solid rgba(228,196,119,.62) !important;
+  background:linear-gradient(135deg,#17191f,#101115) !important;
+  border:1px solid rgba(218,185,105,.58) !important;
   border-radius:15px !important;
-  min-height:58px !important;
-  padding:14px 46px 14px 16px !important;
-  margin:7px 0 !important;
-  font-family:inherit !important;
-  font-size:16px !important;
-  line-height:1.35 !important;
-  text-align:left !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 5px 16px rgba(0,0,0,.2) !important;
+  min-height:56px;
+  padding:14px 44px 14px 16px !important;
+  font-size:15px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.18);
   color-scheme:dark;
 }
 #customerRegion:focus,#customerDistrict:focus{
-  outline:none !important;
-  border-color:#e8c777 !important;
-  box-shadow:0 0 0 3px rgba(218,185,105,.16),0 8px 20px rgba(0,0,0,.25) !important;
-}
-#customerRegion:disabled,#customerDistrict:disabled{
-  opacity:.62 !important;
-  border-color:rgba(180,160,115,.35) !important;
+  outline:none;border-color:#e8c777 !important;
+  box-shadow:0 0 0 3px rgba(218,185,105,.14),0 8px 20px rgba(0,0,0,.25);
 }
 #customerRegion option,#customerDistrict option{
-  background:#17191f !important;
-  color:#f5e7c2 !important;
-  padding:12px !important;
+  background:#17191f;color:#f5e7c2;padding:12px;
 }
 
 
@@ -204,126 +181,6 @@ header{padding:24px 16px 18px}
 #customerRegion option,#customerDistrict option{background:#17191f;color:#f5e7c2;}
 
 .vip-footer{text-align:center!important;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 16px 42px!important;margin:22px auto 0!important;border-top:1px solid var(--line);color:#b9a77e;letter-spacing:1.5px}.footer-brand{font-size:19px;font-weight:900;letter-spacing:4px;color:var(--gold);text-shadow:0 0 18px rgba(228,196,119,.2)}.footer-tagline{margin-top:10px;font-size:10px;letter-spacing:3px}.footer-promise{margin-top:15px;font-size:10px;color:#786b50;letter-spacing:1.4px}
-
-/* FINAL MOBILE WIDTH FIX: cart and checkout must stay inside Telegram viewport */
-html, body {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-}
-#modal {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-  padding: 10px !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-}
-#modal .panel {
-  display: block;
-  width: 100% !important;
-  max-width: 520px !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-  margin: 8px auto 20px !important;
-  padding: 16px !important;
-  overflow-x: hidden !important;
-}
-#modal .panel *,
-#modal #checkoutForm,
-#modal #checkoutForm * {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
-#modal #checkoutForm input,
-#modal #checkoutForm select,
-#modal #checkoutForm textarea,
-#modal #checkoutForm button {
-  display: block !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-@media (max-width: 600px) {
-  #modal { padding: 8px !important; }
-  #modal .panel {
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 14px !important;
-    margin: 4px auto 16px !important;
-    border-radius: 17px !important;
-  }
-  #modal .panel h2,
-  #modal .panel h3 {
-    overflow-wrap: anywhere;
-  }
-}
-
-
-/* VIP HOUSE custom black-and-gold region/district picker */
-.vip-picker-trigger{
- display:flex!important;align-items:center;justify-content:space-between;gap:12px;
- width:100%!important;max-width:100%!important;min-width:0!important;
- min-height:58px!important;padding:14px 16px!important;margin:7px 0!important;
- box-sizing:border-box!important;border:1px solid rgba(228,196,119,.62)!important;
- border-radius:15px!important;background:linear-gradient(135deg,#252329,#101115)!important;
- color:#f5e7c2!important;font:inherit!important;font-size:16px!important;text-align:left!important;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 18px rgba(0,0,0,.22)!important;
-}
-.vip-picker-trigger:disabled{opacity:.5!important}
-.vip-picker-trigger .vip-picker-arrow{color:#e4c477;font-size:20px;flex:none}
-.vip-picker-overlay{
- position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
- padding:16px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px);box-sizing:border-box;
-}
-.vip-picker-overlay.open{display:flex}
-.vip-picker-dialog{
- width:100%;max-width:520px;max-height:min(78vh,680px);display:flex;flex-direction:column;
- overflow:hidden;box-sizing:border-box;border:1px solid rgba(228,196,119,.7);
- border-radius:20px;background:linear-gradient(145deg,#202126,#101115);
- box-shadow:0 24px 70px rgba(0,0,0,.65)
-}
-.vip-picker-heading{
- padding:17px 18px;border-bottom:1px solid rgba(228,196,119,.28);
- color:#e8c777;font-weight:700;font-size:18px;text-align:center
-}
-.vip-picker-list{overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 12px}
-.vip-picker-option{
- display:block;width:100%;padding:15px 14px;margin:5px 0;box-sizing:border-box;
- border:1px solid rgba(228,196,119,.18);border-radius:12px;
- background:linear-gradient(135deg,#1a1b20,#121317);color:#f5e7c2;
- text-align:left;font:inherit;font-size:16px
-}
-.vip-picker-option:active,.vip-picker-option.selected{
- border-color:#e8c777;background:linear-gradient(135deg,rgba(218,185,105,.22),#17181d);
- color:#ffe3a0
-}
-.vip-picker-option.selected:after{content:" ✓";float:right;color:#e8c777;font-weight:700}
-.vip-picker-cancel{
- margin:0 12px 12px;padding:12px;border:1px solid rgba(228,196,119,.4);
- border-radius:12px;background:#17181d;color:#e8c777;font:inherit
-}
-
-
-/* VIP HOUSE accepted-order thank-you notice */
-#orderStatusPanel .order-welcome-notice{
-  width:100%;box-sizing:border-box;margin:16px 0 18px;padding:17px 16px;
-  border:1px solid rgba(228,196,119,.58);border-radius:17px;
-  background:radial-gradient(ellipse at top right,rgba(218,185,105,.16),transparent 58%),
-             linear-gradient(145deg,#211f1b,#111216);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 28px rgba(0,0,0,.24);
-  text-align:center;overflow-wrap:anywhere;
-}
-#orderStatusPanel .order-welcome-icon{color:#e8c777;font-size:25px;line-height:1.2;margin-bottom:7px}
-#orderStatusPanel .order-welcome-title{color:#f0d38b;font-size:clamp(17px,4.8vw,21px);font-weight:800;line-height:1.35;margin-bottom:8px}
-#orderStatusPanel .order-welcome-notice p{margin:0;color:#e2ded4;font-size:14px;line-height:1.65}
-
 </style>
 </head>
 <body>
@@ -397,7 +254,7 @@ html, body {
         style="width:100%;padding:14px;margin:7px 0">
 
       <label id="regionLabel" for="customerRegion" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Регион доставки</label>
-      <select id="customerRegion" required aria-hidden="true" tabindex="-1" style="display:none !important;width:100%;padding:14px;margin:7px 0;background:#111318">
+      <select id="customerRegion" required style="width:100%;padding:14px;margin:7px 0;background:#111318">
         <option value="">Выберите регион</option>
         <option>Республика Каракалпакстан</option><option>Андижанская область</option>
         <option>Бухарская область</option><option>Джизакская область</option>
@@ -409,7 +266,7 @@ html, body {
       </select>
 
       <label id="districtLabel" for="customerDistrict" style="display:block;text-align:left;color:#e4c477;margin:12px 2px 5px">Выберите район</label>
-      <select id="customerDistrict" required aria-hidden="true" tabindex="-1" style="display:none !important;width:100%;padding:14px;margin:7px 0;background:#111318" disabled>
+      <select id="customerDistrict" required style="width:100%;padding:14px;margin:7px 0;background:#111318" disabled>
         <option value="">Сначала выберите регион</option>
       </select>
 
@@ -477,7 +334,7 @@ unit:"сўм",checkoutTitle:"Буюртмани расмийлаштириш",na
 
 const orderWords = {"ru": {"phone":"Номер телефона","region":"Выберите свой город / регион","chooseRegion":"Выберите свой город / регион","district":"Выберите район","chooseDistrict":"Сначала выберите регион","address":"Адрес доставки","address":"Адрес доставки","addressHint":"Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)","orderDetails":"ДЕТАЛИ ЗАКАЗА","created":"Создан","paymentStep":"Оплата","done":"Готово","myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"phone":"Telefon raqami","region":"Shahar yoki viloyatingizni tanlang","chooseRegion":"Shahar yoki viloyatingizni tanlang","district":"Tumaningizni tanlang","chooseDistrict":"Avval viloyatni tanlang","address":"Yetkazib berish manzili","address":"Yetkazib berish manzili","addressHint":"Shahar, ko‘cha, uy, xonadon (masalan: Toshkent, Amir Temur ko‘chasi, 1-uy, 1-xonadon)","orderDetails":"BUYURTMA TAFSILOTLARI","created":"Yaratildi","paymentStep":"To‘lov","done":"Tayyor","myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"phone":"Телефон рақами","region":"Шаҳар ёки вилоятингизни танланг","chooseRegion":"Шаҳар ёки вилоятингизни танланг","district":"Туманингизни танланг","chooseDistrict":"Аввал вилоятни танланг","address":"Етказиб бериш манзили","address":"Етказиб бериш манзили","addressHint":"Шаҳар, кўча, уй, хонадон (масалан: Тошкент, Амир Темур кўчаси, 1-уй, 1-хонадон)","orderDetails":"БУЮРТМА ТАФСИЛОТЛАРИ","created":"Яратилди","paymentStep":"Тўлов","done":"Тайёр","myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
 
-let lang="ru",products=[],cart=[],category="all";
+let lang="ru",products=[],cart=[],catalogCategories=[],category="all";
 let currentOrderId=null;
 let orderPollTimer=null;
 const LAST_ORDER_KEY="viphouse_last_order_id";
@@ -568,7 +425,6 @@ function fillDistricts(){
    const option=document.createElement("option");option.value=name;option.textContent=districtDisplay(name);district.appendChild(option);
  });
  if(previous && list?.includes(previous))district.value=previous;
- document.getElementById("customerDistrictPicker")?.dispatchEvent(new Event("vip-sync"));
 }
 
 function setPromoLanguage(){
@@ -610,6 +466,7 @@ document.getElementById("checkoutTitle").textContent=t("checkoutTitle");
 document.getElementById("customerName").placeholder=t("name");
 document.getElementById("submitOrderBtn").textContent=t("submit");
 document.getElementById("refresh").textContent=t("refresh");
+if(typeof renderCategories==="function")renderCategories();
 if(document.getElementById("myOrderBtn")) document.getElementById("myOrderBtn").textContent=orderWords[lang].myOrder;
 const regionNames={
 ru:["Республика Каракалпакстан","Андижанская область","Бухарская область","Джизакская область","Кашкадарьинская область","Навоийская область","Наманганская область","Самаркандская область","Сурхандарьинская область","Сырдарьинская область","Ташкентская область","Ферганская область","Хорезмская область","город Ташкент"],
@@ -632,7 +489,6 @@ document.getElementById("customerAddress").placeholder=orderWords[lang].addressH
 document.getElementById("footerTagline").textContent={ru:"МАГАЗИН ПРЕМИАЛЬНОЙ ТЕХНИКИ",uz:"PREMIUM TEXNOLOGIYALAR DO‘KONI",uzc:"ПРЕМИУМ ТЕХНОЛОГИЯЛАР ДЎКОНИ"}[lang];
 document.getElementById("footerPromise").textContent={ru:"© 2026 · КАЧЕСТВО · СТИЛЬ · ДОВЕРИЕ",uz:"© 2026 · SIFAT · USLUB · ISHONCH",uzc:"© 2026 · СИФАТ · УСЛУБ · ИШОНЧ"}[lang];
 fillDistricts();
-window.dispatchEvent(new Event("vip-language-change"));
 
 renderCategories();
 render();
@@ -640,73 +496,6 @@ syncBotLanguage();
 }
 
 document.getElementById("customerRegion")?.addEventListener("change",fillDistricts);
-
-
-// Replace Android's native select popup with a branded VIP HOUSE picker.
-(function initVipPickers(){
- const labels={
-  ru:{region:"Выберите город / регион",district:"Выберите район",disabled:"Сначала выберите регион",titleRegion:"Выберите город / регион",titleDistrict:"Выберите район",close:"Закрыть"},
-  uz:{region:"Shahar / viloyatni tanlang",district:"Tumanni tanlang",disabled:"Avval viloyatni tanlang",titleRegion:"Shahar / viloyatni tanlang",titleDistrict:"Tumanni tanlang",close:"Yopish"},
-  uzc:{region:"Шаҳар / вилоятни танланг",district:"Туманни танланг",disabled:"Аввал вилоятни танланг",titleRegion:"Шаҳар / вилоятни танланг",titleDistrict:"Туманни танланг",close:"Ёпиш"}
- };
- function current(){return labels[lang]||labels.ru}
- function setup(id,type){
-  const select=document.getElementById(id); if(!select)return;
-  const trigger=document.createElement("button");
-  trigger.type="button";trigger.className="vip-picker-trigger";trigger.id=id+"Picker";
-  trigger.innerHTML='<span class="vip-picker-value"></span><span class="vip-picker-arrow">⌄</span>';
-  select.insertAdjacentElement("afterend",trigger);
-  const overlay=document.createElement("div");
-  overlay.className="vip-picker-overlay";
-  overlay.innerHTML='<div class="vip-picker-dialog" role="dialog" aria-modal="true"><div class="vip-picker-heading"></div><div class="vip-picker-list"></div><button type="button" class="vip-picker-cancel"></button></div>';
-  document.body.appendChild(overlay);
-  const heading=overlay.querySelector(".vip-picker-heading");
-  const list=overlay.querySelector(".vip-picker-list");
-  const cancel=overlay.querySelector(".vip-picker-cancel");
-  function sync(){
-   const text=select.selectedIndex>=0 && select.value ? select.options[select.selectedIndex].text : (type==="region"?current().region:(select.disabled?current().disabled:current().district));
-   trigger.querySelector(".vip-picker-value").textContent=text;
-   trigger.disabled=select.disabled;
-  }
-  function close(){overlay.classList.remove("open")}
-  function open(){
-   if(select.disabled)return;
-   heading.textContent=type==="region"?current().titleRegion:current().titleDistrict;
-   cancel.textContent=current().close;
-   list.innerHTML="";
-   [...select.options].forEach((opt,index)=>{
-    if(!opt.value)return;
-    const b=document.createElement("button");b.type="button";b.className="vip-picker-option";
-    b.textContent=opt.textContent;
-    if(opt.value===select.value)b.classList.add("selected");
-    b.addEventListener("click",()=>{
-      select.value=opt.value;
-      select.dispatchEvent(new Event("change",{bubbles:true}));
-      sync();
-      if(type==="region"){
-       const d=document.getElementById("customerDistrict");
-       d?.dispatchEvent(new Event("change",{bubbles:true}));
-       document.getElementById("customerDistrictPicker")?.dispatchEvent(new Event("vip-sync"));
-      }
-      close();
-    });
-    list.appendChild(b);
-   });
-   overlay.classList.add("open");
-   list.scrollTop=0;
-  }
-  trigger.addEventListener("click",open);
-  cancel.addEventListener("click",close);
-  overlay.addEventListener("click",e=>{if(e.target===overlay)close()});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
-  select.addEventListener("change",sync);
-  trigger.addEventListener("vip-sync",sync);
-  window.addEventListener("vip-language-change",sync);
-  sync();
- }
- setup("customerRegion","region");
- setup("customerDistrict","district");
-})();
 
 const phoneInput=document.getElementById("customerPhone");
 function formatUzPhone(raw){
@@ -732,10 +521,10 @@ if(phoneInput){
   });
 }
 function renderCategories(){
-let names=products.length?[...new Set(products.map(p=>p.category))]:[];
 let box=document.getElementById("categories");
+const field=lang==="uz"?"name_uz":lang==="uzc"?"name_uzc":"name_ru";
 box.innerHTML=`<button class="${category==="all"?"active":"dark"}" onclick="chooseCategory('all')">${t("all")}</button>`+
-names.map(c=>`<button class="${category===c?"active":"dark"}" onclick="chooseCategory('${escapeAttr(c)}')">${escapeHTML(c)}</button>`).join("");
+catalogCategories.map(c=>`<button class="${category===c.name_ru?"active":"dark"}" onclick="chooseCategory('${escapeAttr(c.name_ru)}')">${escapeHTML(c[field]||c.name_ru)}</button>`).join("");
 }
 
 function chooseCategory(c){category=c;renderCategories();render()}
@@ -754,9 +543,10 @@ return "";
 async function loadProducts(){
 document.getElementById("products").innerHTML=`<p class="empty">${t("loading")}</p>`;
 try{
-let response=await fetch("/api/products");
-if(!response.ok)throw new Error();
-products=await response.json();
+const [productsResponse,categoriesResponse]=await Promise.all([fetch("/api/products"),fetch("/api/categories")]);
+if(!productsResponse.ok||!categoriesResponse.ok)throw new Error();
+products=await productsResponse.json();
+catalogCategories=await categoriesResponse.json();
 restoreCart();
 renderCategories();
 render();
@@ -856,21 +646,6 @@ function showSavedOrder(){
   panel.classList.add("order-enter");
   refreshOrder().catch(()=>{});
 }
-const orderWelcomeNotice = {
-  ru: {
-    title: "Спасибо! Ваш заказ принят",
-    body: "Мы приняли ваш заказ и готовим его к отправке. После подготовки он будет отправлен вам посылкой. Подробности и текущий статус заказа вы всегда можете посмотреть здесь, в разделе «Мой заказ»."
-  },
-  uz: {
-    title: "Rahmat! Buyurtmangiz qabul qilindi",
-    body: "Buyurtmangizni qabul qildik va jo‘natishga tayyorlayapmiz. Tayyor bo‘lgach, buyurtmangiz sizga posilka orqali yuboriladi. Buyurtma tafsilotlari va joriy holatini shu yerdagi «Buyurtmam» bo‘limida ko‘rishingiz mumkin."
-  },
-  uzc: {
-    title: "Раҳмат! Буюртмангиз қабул қилинди",
-    body: "Буюртмангизни қабул қилдик ва жўнатишга тайёрлаяпмиз. Тайёр бўлгач, буюртмангиз сизга посилка орқали юборилади. Буюртма тафсилотлари ва жорий ҳолатини шу ердаги «Буюртмам» бўлимида кўришингиз мумкин."
-  }
-};
-
 function renderOrderPanel(order){
   const panel=ensureOrderPanel();
   const wasVisible=panel.style.display==="block";
@@ -886,12 +661,6 @@ function renderOrderPanel(order){
         <div class="order-kicker">${orderText("orderDetails")}</div>
         <h2>${orderText("orderTitle")}${escapeHTML(order.id)}</h2>
         <div class="order-status-pill"><span class="pulse-dot"></span><span id="orderStatusText"></span></div>
-        ${["queued","waiting_payment","receipt_sent","paid"].includes(order.status) ? `
-        <section class="order-welcome-notice">
-          <div class="order-welcome-icon">✦</div>
-          <div class="order-welcome-title">${orderWelcomeNotice[lang].title}</div>
-          <p>${orderWelcomeNotice[lang].body}</p>
-        </section>` : ""}
         <div class="order-steps"><div class="step active"><i>1</i><span>${orderText("created")}</span></div><div class="step"><i>2</i><span>${orderText("paymentStep")}</span></div><div class="step"><i>3</i><span>${orderText("done")}</span></div></div>
         <div id="paymentInfo" class="order-payment"></div>
         <button id="closeOrderPanel" class="order-close">${orderText("close")}</button>
