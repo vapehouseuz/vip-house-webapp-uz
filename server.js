@@ -136,6 +136,30 @@ async function init() {
     )
   `);
 
+  await pool.query(`
+    ALTER TABLE products
+      ADD COLUMN IF NOT EXISTS name_uz TEXT DEFAULT '',
+      ADD COLUMN IF NOT EXISTS name_uzc TEXT DEFAULT '',
+      ADD COLUMN IF NOT EXISTS description_uz TEXT DEFAULT '',
+      ADD COLUMN IF NOT EXISTS description_uzc TEXT DEFAULT ''
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS billboards (
+      id SERIAL PRIMARY KEY,
+      kind TEXT NOT NULL DEFAULT 'Акция',
+      title_ru TEXT NOT NULL,
+      title_uz TEXT NOT NULL DEFAULT '',
+      title_uzc TEXT NOT NULL DEFAULT '',
+      description_ru TEXT NOT NULL DEFAULT '',
+      description_uz TEXT NOT NULL DEFAULT '',
+      description_uzc TEXT NOT NULL DEFAULT '',
+      photo TEXT NOT NULL DEFAULT '',
+      active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+
   await pool.query("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_details TEXT");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS shop_settings (
@@ -181,7 +205,7 @@ const adminKeyboard = {
       ["⚙️ Лимит оплат", "⏱ Таймер оплаты"],
       ["➕ Добавить товар", "📦 Все товары"],
       ["✏️ Изменить товар", "🗑 Удалить товар"],
-      ["🗂 Категории каталога"]
+      ["🗂 Категории каталога", "🎯 Биллборды / акции"]
     ],
     resize_keyboard: true
   }
@@ -389,6 +413,29 @@ bot.on("callback_query", async (query) => {
     });
   }
 
+  if (callbackData === "bill_add" || callbackData.startsWith("bill_edit_")) {
+    let existing = null;
+    if (callbackData.startsWith("bill_edit_")) {
+      const billId = Number(callbackData.slice("bill_edit_".length));
+      const r = await pool.query("SELECT * FROM billboards WHERE id=$1", [billId]);
+      if (!r.rows.length) return bot.answerCallbackQuery(query.id, { text: "Баннер не найден" });
+      existing = r.rows[0];
+    }
+    states[callbackChatId] = {
+      step: existing ? "bill_kind" : "bill_kind",
+      billboard: existing ? { ...existing, editingId: existing.id } : {}
+    };
+    await bot.answerCallbackQuery(query.id);
+    return bot.sendMessage(callbackChatId, "Тип баннера? Напишите: Новинки, Скидки или Акции.");
+  }
+  if (callbackData.startsWith("bill_del_")) {
+    const billId = Number(callbackData.slice("bill_del_".length));
+    const r = await pool.query("DELETE FROM billboards WHERE id=$1 RETURNING title_ru", [billId]);
+    await bot.answerCallbackQuery(query.id, { text: r.rows.length ? "Баннер удалён" : "Баннер не найден" });
+    if (r.rows.length) return bot.sendMessage(callbackChatId, `🗑 Баннер «${r.rows[0].title_ru}» удалён.`, adminKeyboard);
+    return;
+  }
+
   if (callbackData === "cat_add") {
     states[callbackChatId] = { step: "category_add_ru", category: {} };
     await bot.answerCallbackQuery(query.id);
@@ -419,9 +466,9 @@ bot.on("callback_query", async (query) => {
     const catId = Number(callbackData.slice("pick_category_".length));
     const r = await pool.query("SELECT name_ru FROM categories WHERE id=$1", [catId]);
     if (!r.rows.length) return bot.answerCallbackQuery(query.id, { text: "Категория не найдена" });
-    states[callbackChatId] = { ...(states[callbackChatId] || {}), step: "name", product: { category: r.rows[0].name_ru } };
+    states[callbackChatId] = { step: "name_ru", product: { category: r.rows[0].name_ru } };
     await bot.answerCallbackQuery(query.id, { text: r.rows[0].name_ru });
-    return bot.sendMessage(callbackChatId, "Название товара?");
+    return bot.sendMessage(callbackChatId, "Название товара на русском языке:");
   }
 
   const [action, idText] = callbackData.split("_");
@@ -1005,7 +1052,13 @@ app.get("/api/products", async (req, res) => {
       ) s ON s.product_id = p.id
       ORDER BY p.id DESC
     `);
-    res.json(result.rows);
+    const rows = result.rows.map(p => ({
+      ...p,
+      photo: p.photo && !/^https?:\/\//i.test(p.photo) && !/^data:image\//i.test(p.photo)
+        ? `/api/telegram-photo/${encodeURIComponent(p.photo)}`
+        : p.photo
+    }));
+    res.json(rows);
   } catch (e) {
     console.error("[VIP HOUSE] Products query failed:", e);
     res.status(500).json({ error: "Database error" });
@@ -1019,6 +1072,32 @@ app.get("/api/categories", async (req, res) => {
   } catch (e) {
     console.error("Categories load error:", e);
     res.status(500).json({ error: "Categories database error" });
+  }
+});
+
+app.get("/api/billboards", async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT id,kind,title_ru,title_uz,title_uzc,description_ru,description_uz,description_uzc,photo FROM billboards WHERE active=TRUE ORDER BY id DESC"
+    );
+    res.json(result.rows);
+  } catch (e) {
+    console.error("Billboards load error:", e);
+    res.status(500).json({ error: "Billboards database error" });
+  }
+});
+
+// Telegram file_id is private to Bot API; resolve it server-side for Mini App images.
+app.get("/api/telegram-photo/:fileId", async (req, res) => {
+  try {
+    const fileId = String(req.params.fileId || "");
+    if (!fileId || fileId.length > 1024) return res.sendStatus(400);
+    const url = await bot.getFileLink(fileId);
+    res.set("Cache-Control", "public, max-age=3600");
+    return res.redirect(302, url);
+  } catch (e) {
+    console.error("[VIP HOUSE] Telegram photo proxy failed:", e.message || e);
+    return res.sendStatus(404);
   }
 });
 
@@ -1038,6 +1117,17 @@ bot.on("message", async (msg) => {
     ]));
     rows.push([{ text: "➕ Добавить категорию", callback_data: "cat_add" }]);
     return bot.sendMessage(id, "🗂 Управление категориями VIP HOUSE\n\nВыберите категорию для изменения или удаления:", { reply_markup: { inline_keyboard: rows } });
+  }
+
+  if (msg.text === "🎯 Биллборды / акции") {
+    delete states[id];
+    const r = await pool.query("SELECT id,kind,title_ru FROM billboards ORDER BY id DESC");
+    const rows = r.rows.map(b => ([
+      { text: `✏️ ${b.kind}: ${b.title_ru}`.slice(0, 60), callback_data: `bill_edit_${b.id}` },
+      { text: "🗑", callback_data: `bill_del_${b.id}` }
+    ]));
+    rows.push([{ text: "➕ Добавить баннер / акцию", callback_data: "bill_add" }]);
+    return bot.sendMessage(id, "🎯 Управление биллбордами VIP HOUSE\n\nДобавляйте новинки, скидки и акции. Каждый баннер будет нажимаемым в Mini App.", { reply_markup: { inline_keyboard: rows } });
   }
 
   if (msg.text === "➕ Добавить товар") {
@@ -1113,38 +1203,101 @@ bot.on("message", async (msg) => {
     }
   }
 
+  if (state && state.step && state.step.startsWith("bill_")) {
+    const value = String(msg.text || "").trim();
+    const b = state.billboard;
+    if (state.step === "bill_kind") {
+      if (!["Новинки","Скидки","Акции","Yangiliklar","Chegirmalar","Aksiyalar","Янгиликлар","Чегирмалар","Акциялар"].includes(value)) {
+        return bot.sendMessage(id, "Укажите тип: Новинки, Скидки или Акции.");
+      }
+      b.kind = value;
+      state.step = "bill_title_ru";
+      return bot.sendMessage(id, "Заголовок баннера на русском:");
+    }
+    const sequence = {
+      bill_title_ru:["title_ru","bill_title_uz","Заголовок на узбекском (латиница):"],
+      bill_title_uz:["title_uz","bill_title_uzc","Заголовок на узбекском (кириллица):"],
+      bill_title_uzc:["title_uzc","bill_desc_ru","Описание баннера на русском:"],
+      bill_desc_ru:["description_ru","bill_desc_uz","Описание на узбекском (латиница):"],
+      bill_desc_uz:["description_uz","bill_desc_uzc","Описание на узбекском (кириллица):"],
+      bill_desc_uzc:["description_uz","bill_photo","Отправьте фотографию баннера:"]
+    };
+    if (sequence[state.step]) {
+      const [field,next,prompt] = sequence[state.step];
+      b[field] = value;
+      if (state.step === "bill_desc_uzc") b.description_uzc = value;
+      state.step = next;
+      return bot.sendMessage(id,prompt);
+    }
+    if (state.step === "bill_photo" && msg.photo) {
+      b.photo = msg.photo[msg.photo.length-1].file_id;
+      if (b.editingId) {
+        await pool.query(
+          `UPDATE billboards SET kind=$1,title_ru=$2,title_uz=$3,title_uzc=$4,
+           description_ru=$5,description_uz=$6,description_uzc=$7,photo=$8 WHERE id=$9`,
+          [b.kind,b.title_ru,b.title_uz,b.title_uzc,b.description_ru,b.description_uz,b.description_uzc,b.photo,b.editingId]
+        );
+      } else {
+        await pool.query(
+          `INSERT INTO billboards(kind,title_ru,title_uz,title_uzc,description_ru,description_uz,description_uzc,photo)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [b.kind,b.title_ru,b.title_uz,b.title_uzc,b.description_ru,b.description_uz,b.description_uzc,b.photo]
+        );
+      }
+      delete states[id];
+      return bot.sendMessage(id,"✅ Баннер сохранён. Он появится в Mini App.",adminKeyboard);
+    }
+    if (state.step === "bill_photo") return bot.sendMessage(id,"Пожалуйста, отправьте фотографию как фото Telegram.");
+    return;
+  }
+
   if (!state || !state.product) return;
 
-  if (state.step === "name") {
-    state.product.name = msg.text;
+  if (state.step === "name_ru") {
+    state.product.name = String(msg.text || "").trim();
+    state.product.name_uz = "";
+    state.step = "name_uz";
+    return bot.sendMessage(id, "Название товара на узбекском (латиница):");
+  }
+  if (state.step === "name_uz") {
+    state.product.name_uz = String(msg.text || "").trim();
+    state.step = "name_uzc";
+    return bot.sendMessage(id, "Название товара на узбекском (кириллица):");
+  }
+  if (state.step === "name_uzc") {
+    state.product.name_uzc = String(msg.text || "").trim();
     state.step = "price";
     return bot.sendMessage(id, "Цена в сумах?");
   }
-
   if (state.step === "price") {
     const price = Number(msg.text);
-    if (!Number.isFinite(price) || price <= 0) {
-      return bot.sendMessage(id, "Введи корректную цену.");
-    }
+    if (!Number.isFinite(price) || price <= 0) return bot.sendMessage(id, "Введи корректную цену.");
     state.product.price = price;
-    state.step = "description";
-    return bot.sendMessage(id, "Описание товара?");
+    state.step = "description_ru";
+    return bot.sendMessage(id, "Описание товара на русском:");
   }
-
-  if (state.step === "description") {
-    state.product.description = msg.text || "";
+  if (state.step === "description_ru") {
+    state.product.description = String(msg.text || "").trim();
+    state.step = "description_uz";
+    return bot.sendMessage(id, "Описание товара на узбекском (латиница):");
+  }
+  if (state.step === "description_uz") {
+    state.product.description_uz = String(msg.text || "").trim();
+    state.step = "description_uzc";
+    return bot.sendMessage(id, "Описание товара на узбекском (кириллица):");
+  }
+  if (state.step === "description_uzc") {
+    state.product.description_uzc = String(msg.text || "").trim();
     state.step = "photo";
     return bot.sendMessage(id, "Отправь фото товара или /skip.");
   }
-
   if (state.step === "photo" && msg.text === "/skip") {
     state.product.photo = "";
-    return saveProduct(id, state);
+    return saveProduct(id,state);
   }
-
   if (state.step === "photo" && msg.photo) {
-    state.product.photo = msg.photo[msg.photo.length - 1].file_id;
-    return saveProduct(id, state);
+    state.product.photo = msg.photo[msg.photo.length-1].file_id;
+    return saveProduct(id,state);
   }
 
   if (state.step === "edit_id") {
@@ -1180,9 +1333,9 @@ bot.on("message", async (msg) => {
 async function saveProduct(id, state) {
   const p = state.product;
   await pool.query(
-    `INSERT INTO products(category,name,price,description,photo)
-     VALUES($1,$2,$3,$4,$5)`,
-    [p.category, p.name, p.price, p.description, p.photo]
+    `INSERT INTO products(category,name,price,description,photo,name_uz,name_uzc,description_uz,description_uzc)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [p.category, p.name, p.price, p.description, p.photo, p.name_uz || "", p.name_uzc || "", p.description_uz || "", p.description_uzc || ""]
   );
   delete states[id];
   bot.sendMessage(id, "✅ Товар добавлен в VIP HOUSE!", adminKeyboard);
