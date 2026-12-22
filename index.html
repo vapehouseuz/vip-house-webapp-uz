@@ -143,23 +143,46 @@ header{padding:24px 16px 18px}
 
 /* VIP HOUSE select controls */
 #customerRegion,#customerDistrict{
-  appearance:none;-webkit-appearance:none;
+  display:block !important;
+  appearance:none !important;
+  -webkit-appearance:none !important;
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  box-sizing:border-box !important;
   color:#f5e7c2 !important;
-  background:linear-gradient(135deg,#17191f,#101115) !important;
-  border:1px solid rgba(218,185,105,.58) !important;
+  background-color:#141519 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23e4c477' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+    linear-gradient(135deg,#1c1d22,#101115) !important;
+  background-repeat:no-repeat,no-repeat !important;
+  background-position:right 15px center,center !important;
+  background-size:18px 18px,100% 100% !important;
+  border:1px solid rgba(228,196,119,.62) !important;
   border-radius:15px !important;
-  min-height:56px;
-  padding:14px 44px 14px 16px !important;
-  font-size:15px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.18);
+  min-height:58px !important;
+  padding:14px 46px 14px 16px !important;
+  margin:7px 0 !important;
+  font-family:inherit !important;
+  font-size:16px !important;
+  line-height:1.35 !important;
+  text-align:left !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 5px 16px rgba(0,0,0,.2) !important;
   color-scheme:dark;
 }
 #customerRegion:focus,#customerDistrict:focus{
-  outline:none;border-color:#e8c777 !important;
-  box-shadow:0 0 0 3px rgba(218,185,105,.14),0 8px 20px rgba(0,0,0,.25);
+  outline:none !important;
+  border-color:#e8c777 !important;
+  box-shadow:0 0 0 3px rgba(218,185,105,.16),0 8px 20px rgba(0,0,0,.25) !important;
+}
+#customerRegion:disabled,#customerDistrict:disabled{
+  opacity:.62 !important;
+  border-color:rgba(180,160,115,.35) !important;
 }
 #customerRegion option,#customerDistrict option{
-  background:#17191f;color:#f5e7c2;padding:12px;
+  background:#17191f !important;
+  color:#f5e7c2 !important;
+  padding:12px !important;
 }
 
 
