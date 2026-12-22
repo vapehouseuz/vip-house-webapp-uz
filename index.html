@@ -343,6 +343,23 @@ footer{border-color:rgba(130,110,255,.25);color:#8e89ad}
 @media(max-width:360px){.catalog-tools-row{grid-template-columns:1fr 1fr}.catalog-tools-row select{grid-column:1/-1}}
 </style>
 
+
+<style id="vip-marketplace-feed">
+.vip-feed-panel{display:none;position:fixed;inset:0;z-index:99990;overflow:auto;background:radial-gradient(ellipse at top right,rgba(112,74,255,.25),transparent 42%),#090814;color:#f6f2ff;padding:20px 15px 120px;box-sizing:border-box}
+.vip-feed-panel.open{display:block}.vip-feed-inner{max-width:760px;margin:0 auto}
+.vip-feed-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(113,203,255,.28);padding:8px 0 16px}
+.vip-feed-top small{color:#79e2ff;letter-spacing:2px}.vip-feed-top h2{margin:7px 0;color:#c7aaff}
+.vip-feed-top button{background:#211b3d;color:#fff;border:1px solid rgba(126,104,255,.45);border-radius:12px;padding:11px 14px}
+.vip-feed-intro{color:#b7b2d3;line-height:1.5}.vip-feed-items{display:grid;gap:13px;margin-top:18px}
+.vip-feed-card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:13px;padding:12px;border:1px solid rgba(126,104,255,.35);border-radius:18px;background:linear-gradient(140deg,#201a3b,#111326)}
+.vip-feed-card img,.vip-feed-noimage{width:104px;height:104px;object-fit:contain;border-radius:13px;background:radial-gradient(ellipse,#302751,#101020)}
+.vip-feed-card h3{margin:3px 0 6px;color:#f6f1ff;font-size:15px}.vip-feed-card p{margin:0;color:#aaa6c8;font-size:12px;line-height:1.45}
+.vip-feed-card strong{display:block;color:#79e2ff;margin-top:8px;font-size:14px}
+.vip-feed-card button{margin-top:8px;background:linear-gradient(120deg,#9d6dff,#4dcfff);color:#080817;border:0;border-radius:10px;padding:8px 12px;font-weight:800}
+.vip-wallet-highlight{border-color:rgba(90,220,255,.55)!important;box-shadow:0 0 25px rgba(90,190,255,.12)}
+@media(max-width:360px){.vip-feed-card{grid-template-columns:82px minmax(0,1fr)}.vip-feed-card img,.vip-feed-noimage{width:82px;height:82px}}
+</style>
+
 </head>
 <body>
 <header>
@@ -406,6 +423,14 @@ footer{border-color:rgba(130,110,255,.25);color:#8e89ad}
 <h2 id="catalogTitle">НАШ КАТАЛОГ</h2>
 <div id="products"><p class="empty">Загрузка товаров...</p></div>
 
+
+
+<div id="vipFeedPanel" class="vip-feed-panel" aria-hidden="true">
+ <div class="vip-feed-inner">
+  <div class="vip-feed-top"><div><small>VIP HOUSE • NEON MARKET</small><h2 id="vipFeedTitle">Лента VIP HOUSE</h2></div><button type="button" id="vipFeedClose">✕</button></div>
+  <p id="vipFeedIntro" class="vip-feed-intro"></p><div id="vipFeedItems" class="vip-feed-items"></div>
+ </div>
+</div>
 
 <div id="productDetailModal" class="product-detail-modal" aria-hidden="true">
   <div class="product-detail-card">
@@ -777,6 +802,7 @@ document.getElementById("catalogTitle").textContent=t("catalog");
 setPromoLanguage();
 const languageNames={ru:"🇷🇺 RU",uz:"🇺🇿 UZ",uzc:"🇺🇿 ЎЗ"};
 document.getElementById("languageCurrent").textContent=languageNames[lang];
+if(window.setVipNavLabels)window.setVipNavLabels();
 document.getElementById("languageToggle").setAttribute("aria-label",
   lang==="ru"?"Выбрать язык":lang==="uz"?"Tilni tanlang":"Тилни танланг");
 document.getElementById("promoEyebrow").textContent=({ru:"VIP HOUSE • СПЕЦИАЛЬНО",uz:"VIP HOUSE • MAXSUS",uzc:"VIP HOUSE • МАХСУС"})[lang];
@@ -1195,20 +1221,52 @@ async function submitOrder(){
   finally{button.disabled=false;button.textContent=words[lang].submit}
 }
 
+
+function vipUiText(key){
+ const dict={
+  ru:{feed:"Лента VIP HOUSE",intro:"Новинки, поступления и специальные предложения.",new:"Новинка",view:"Подробнее",empty:"Пока нет публикаций. Загляните позже!",close:"Закрыть",balance:"Доступный баланс",support:"Техническая поддержка"},
+  uz:{feed:"VIP HOUSE lentasi",intro:"Yangi mahsulotlar, kelgan tovarlar va maxsus takliflar.",new:"Yangi",view:"Batafsil",empty:"Hozircha e’lonlar yo‘q. Keyinroq qayting!",close:"Yopish",balance:"Mavjud balans",support:"Texnik yordam"},
+  uzc:{feed:"VIP HOUSE лентаси",intro:"Янги маҳсулотлар, келган товарлар ва махсус таклифлар.",new:"Янги",view:"Батафсил",empty:"Ҳозирча эълонлар йўқ. Кейинроқ қайтинг!",close:"Ёпиш",balance:"Мавжуд баланс",support:"Техник ёрдам"}
+ };
+ return (dict[lang]||dict.ru)[key]||key;
+}
+function openVipFeed(){
+ const panel=document.getElementById("vipFeedPanel");
+ document.getElementById("vipFeedTitle").textContent=vipUiText("feed");
+ document.getElementById("vipFeedIntro").textContent=vipUiText("intro");
+ const items=[...products].slice().sort((a,b)=>Number(b.id)-Number(a.id)).slice(0,12);
+ const box=document.getElementById("vipFeedItems");
+ if(!items.length)box.innerHTML=`<p class="empty">${vipUiText("empty")}</p>`;
+ else box.innerHTML=items.map(p=>{
+  const src=photoSource(p.photo),name=productName(p),desc=productDescription(p)||"";
+  return `<article class="vip-feed-card">${src?`<img src="${escapeAttr(src)}" alt="${escapeHTML(name)}">`:`<div class="vip-feed-noimage"></div>`}<div><small style="color:#8be7ff">${vipUiText("new")}</small><h3>${escapeHTML(name)}</h3><p>${escapeHTML(desc)}</p><strong>${money(p.price)}</strong><button type="button" onclick="closeVipFeed();openProductDetail(${Number(p.id)})">${vipUiText("view")}</button></div></article>`;
+ }).join("");
+ panel.classList.add("open");panel.setAttribute("aria-hidden","false");
+}
+function closeVipFeed(){const panel=document.getElementById("vipFeedPanel");panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
+document.getElementById("vipFeedClose")?.addEventListener("click",closeVipFeed);
+function openVipWallet(){
+ showProfile().then(()=>{
+  const panel=document.getElementById("vipProfilePanel");
+  const block=panel?.querySelector('div[style*="border:1px solid"]');
+  if(block){block.classList.add("vip-wallet-highlight");block.scrollIntoView({behavior:"smooth",block:"center"});}
+ });
+}
+
 function ensureProfilePanel(){
   let panel=document.getElementById("vipProfilePanel"); if(panel)return panel;
   panel=document.createElement("section"); panel.id="vipProfilePanel";
-  panel.style.cssText="position:fixed;inset:0;z-index:100000;overflow:auto;display:none;box-sizing:border-box;padding:24px 18px;background:rgba(5,6,9,.98);color:#fff;font-family:Arial";
+  panel.style.cssText="position:fixed;inset:0;z-index:100000;overflow:auto;display:none;box-sizing:border-box;padding:24px 18px 120px;background:radial-gradient(ellipse at top right,rgba(112,74,255,.25),transparent 42%),#090814;color:#fff;font-family:Arial";
   document.body.appendChild(panel); return panel;
 }
 async function showProfile(){
   const tg=telegramApp(); if(!tg?.initData){alert(words[lang].openTelegram);return;}
-  const panel=ensureProfilePanel(); panel.style.display="block"; panel.innerHTML=`<div style="max-width:620px;margin:0 auto"><button class="dark" onclick="document.getElementById('vipProfilePanel').style.display='none'">✕ Закрыть</button><h2 style="color:#d7b56d">VIP HOUSE • Профиль</h2><p>Загрузка...</p></div>`;
+  const panel=ensureProfilePanel(); panel.style.display="block"; panel.innerHTML=`<div style="max-width:620px;margin:0 auto"><button class="dark" onclick="document.getElementById('vipProfilePanel').style.display='none'">✕ Закрыть</button><h2 style="color:#c7aaff;text-shadow:0 0 14px rgba(155,107,255,.3)">VIP HOUSE • ${lang==="ru"?"Профиль":lang==="uz"?"Profil":"Профиль"}</h2><p>Загрузка...</p></div>`;
   try{
     const r=await fetch('/api/profile',{headers:{'X-Telegram-Init-Data':tg.initData}}); const d=await r.json(); if(!r.ok)throw new Error(d.error||'Ошибка профиля');
     const fmt=n=>Number(n||0).toLocaleString('ru-RU')+' сум';
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    panel.innerHTML=`<div style="max-width:620px;margin:0 auto"><button class="dark" onclick="document.getElementById('vipProfilePanel').style.display='none'">✕ Закрыть</button><h2 style="color:#d7b56d">VIP HOUSE • Профиль</h2><p><b>${esc(d.user.name)}</b><br>Telegram ID: ${esc(d.user.id)}</p><div style="padding:16px;border:1px solid #b99450;border-radius:14px;margin:14px 0"><small>ДОСТУПНЫЙ БАЛАНС</small><h2>${fmt(d.balance)}</h2><input id="walletAmount" type="number" min="10000" max="100000000" step="1000" placeholder="Сумма пополнения, сум" style="width:100%;padding:12px;box-sizing:border-box;margin:8px 0"><button class="gold" onclick="createWalletTopup()">Запросить пополнение</button><p style="font-size:12px;opacity:.8">Реквизиты отправит администратор вручную. После оплаты отправьте чек ниже.</p></div><h3>История заказов</h3>${d.orders.length?d.orders.map(o=>`<article style="padding:12px;border-bottom:1px solid #555"><b>Заказ #${o.id}</b> · ${fmt(o.total)}<br><small>${new Date(o.created_at).toLocaleString()} · ${esc(o.status)}</small><br>${(o.items||[]).map(i=>esc(i.name)+' × '+i.qty).join(', ')}</article>`).join(''):'<p>Заказов пока нет.</p>'}<h3>Пополнения кошелька</h3>${d.topups.length?d.topups.map(t=>`<article style="padding:10px;border-bottom:1px solid #555">#${t.id} · ${fmt(t.amount)} · ${esc(t.status)}${t.status==='awaiting_receipt'?`<input type="file" accept="image/jpeg,image/png,image/webp" id="topupFile${t.id}" style="display:block;margin:8px 0"><button class="gold" onclick="uploadTopupReceipt(${t.id})">Отправить чек</button>`:''}</article>`).join(''):'<p>Пополнений пока нет.</p>'}<p><a href="https://t.me/viphouse_admin" target="_blank" style="color:#d7b56d">Техническая поддержка</a></p></div>`;
+    panel.innerHTML=`<div style="max-width:620px;margin:0 auto"><button class="dark" onclick="document.getElementById('vipProfilePanel').style.display='none'">✕ Закрыть</button><h2 style="color:#c7aaff;text-shadow:0 0 14px rgba(155,107,255,.3)">VIP HOUSE • ${lang==="ru"?"Профиль":lang==="uz"?"Profil":"Профиль"}</h2><p><b>${esc(d.user.name)}</b><br>Telegram ID: ${esc(d.user.id)}</p><div style="padding:16px;border:1px solid #b99450;border-radius:14px;margin:14px 0"><small>${vipUiText("balance").toUpperCase()}</small><h2>${fmt(d.balance)}</h2><input id="walletAmount" type="number" min="10000" max="100000000" step="1000" placeholder="Сумма пополнения, сум" style="width:100%;padding:12px;box-sizing:border-box;margin:8px 0"><button class="gold" onclick="createWalletTopup()">Запросить пополнение</button><p style="font-size:12px;opacity:.8">Реквизиты отправит администратор вручную. После оплаты отправьте чек ниже.</p></div><h3>История заказов</h3>${d.orders.length?d.orders.map(o=>`<article style="padding:12px;border-bottom:1px solid #555"><b>Заказ #${o.id}</b> · ${fmt(o.total)}<br><small>${new Date(o.created_at).toLocaleString()} · ${esc(o.status)}</small><br>${(o.items||[]).map(i=>esc(i.name)+' × '+i.qty).join(', ')}</article>`).join(''):'<p>Заказов пока нет.</p>'}<h3>Пополнения кошелька</h3>${d.topups.length?d.topups.map(t=>`<article style="padding:10px;border-bottom:1px solid #555">#${t.id} · ${fmt(t.amount)} · ${esc(t.status)}${t.status==='awaiting_receipt'?`<input type="file" accept="image/jpeg,image/png,image/webp" id="topupFile${t.id}" style="display:block;margin:8px 0"><button class="gold" onclick="uploadTopupReceipt(${t.id})">Отправить чек</button>`:''}</article>`).join(''):'<p>Пополнений пока нет.</p>'}<p><a href="https://t.me/viphouse_admin" target="_blank" style="color:#79e2ff">${vipUiText("support")}</a></p></div>`;
   }catch(e){panel.innerHTML=`<button class="dark" onclick="this.parentElement.parentElement.style.display='none'">✕ Закрыть</button><p>${String(e.message||e)}</p>`;}
 }
 async function createWalletTopup(){const amount=Number(document.getElementById('walletAmount')?.value);const tg=telegramApp();if(!Number.isSafeInteger(amount)||amount<10000||amount>100000000){alert('Введите сумму от 10 000 до 100 000 000 сум.');return;}const r=await fetch('/api/wallet/topups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,amount})});const d=await r.json();if(!r.ok){alert(d.error||'Ошибка');return;}alert('Заявка создана. Администратор отправит реквизиты вручную в Telegram.');showProfile();}
@@ -1298,14 +1356,14 @@ if (window.Telegram && window.Telegram.WebApp) {
    const key=el.getAttribute("data-nav-label");el.textContent=(labels[current]||labels.ru)[key];
   });
  }
+ window.setVipNavLabels=setLabels;
  function activate(tab){
   document.querySelectorAll("#vipBottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
-  if(tab==="market"){window.scrollTo({top:0,behavior:"smooth"});return;}
-  if(tab==="feed"){document.querySelector(".promo-wrap")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
-  if(tab==="catalog"){document.getElementById("catalogTitle")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
-  if(tab==="wallet"||tab==="profile"){
-   if(typeof window.showProfile==="function")window.showProfile();
-  }
+  if(tab==="market"){closeVipFeed();document.getElementById("vipProfilePanel")?.style.setProperty("display","none");window.scrollTo({top:0,behavior:"smooth"});return;}
+  if(tab==="feed"){document.getElementById("vipProfilePanel")?.style.setProperty("display","none");openVipFeed();return;}
+  if(tab==="catalog"){closeVipFeed();document.getElementById("vipProfilePanel")?.style.setProperty("display","none");document.getElementById("catalogTitle")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
+  if(tab==="wallet"){closeVipFeed();openVipWallet();return;}
+  if(tab==="profile"){closeVipFeed();if(typeof window.showProfile==="function")window.showProfile();}
  }
  document.getElementById("vipBottomNav")?.addEventListener("click",e=>{
   const b=e.target.closest("button[data-tab]");if(!b)return;activate(b.dataset.tab);
