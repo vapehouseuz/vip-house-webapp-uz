@@ -23,6 +23,13 @@ const pool = new Pool({
 });
 
 const bot = new TelegramBot(TOKEN, { polling: true });
+// Диагностика Telegram polling: /start не запускает бота — polling стартует вместе с сервером.
+bot.on("polling_error", (error) => {
+  console.error("[VIP HOUSE] Telegram polling error:", error.code || "", error.message || error);
+});
+bot.on("error", (error) => {
+  console.error("[VIP HOUSE] Telegram bot error:", error.message || error);
+});
 const states = {};
 const timers = new Map();
 
@@ -317,7 +324,53 @@ bot.on("callback_query", async (query) => {
     });
   }
 
-  const [action, idText] = query.data.split("_");
+  const callbackData = String(query.data || "");
+  const callbackChatId = query.message?.chat?.id;
+
+  // Удаление товара без ручного ввода ID: выбор по названию и подтверждение.
+  if (callbackData.startsWith("delete_product_")) {
+    const productId = Number(callbackData.slice("delete_product_".length));
+    if (!Number.isInteger(productId) || productId < 1) {
+      return bot.answerCallbackQuery(query.id, { text: "Неверный товар" });
+    }
+    const productResult = await pool.query("SELECT id,name,category,price FROM products WHERE id=$1", [productId]);
+    if (!productResult.rows.length) {
+      return bot.answerCallbackQuery(query.id, { text: "Товар уже удалён" });
+    }
+    const product = productResult.rows[0];
+    await bot.sendMessage(
+      callbackChatId,
+      `Подтвердить удаление товара?\n\n${product.name}\n${product.category}\nЦена: ${money(product.price)}`,
+      { reply_markup: { inline_keyboard: [[
+        { text: "🗑 Да, удалить", callback_data: `confirm_delete_product_${product.id}` },
+        { text: "Отмена", callback_data: `cancel_delete_product_${product.id}` }
+      ]] } }
+    );
+    return bot.answerCallbackQuery(query.id);
+  }
+
+  if (callbackData.startsWith("confirm_delete_product_")) {
+    const productId = Number(callbackData.slice("confirm_delete_product_".length));
+    const deleted = await pool.query("DELETE FROM products WHERE id=$1 RETURNING name", [productId]);
+    if (!deleted.rows.length) {
+      await bot.answerCallbackQuery(query.id, { text: "Товар уже удалён" });
+      return;
+    }
+    await bot.answerCallbackQuery(query.id, { text: "Товар удалён" });
+    return bot.editMessageText(
+      `✅ Товар «${deleted.rows[0].name}» удалён из каталога VIP HOUSE.`,
+      { chat_id: callbackChatId, message_id: query.message.message_id }
+    );
+  }
+
+  if (callbackData.startsWith("cancel_delete_product_")) {
+    await bot.answerCallbackQuery(query.id, { text: "Удаление отменено" });
+    return bot.editMessageText("Удаление товара отменено.", {
+      chat_id: callbackChatId, message_id: query.message.message_id
+    });
+  }
+
+  const [action, idText] = callbackData.split("_");
   const orderId = Number(idText);
 
   const result = await pool.query(
@@ -860,6 +913,16 @@ app.post("/api/orders/:id/receipt", async (req, res) => {
 // через кнопку «Подтвердить оплату» под уведомлением о чеке.
 // Публичный endpoint с x-admin-id отключён, так как этот заголовок можно подделать.
 
+app.get("/healthz", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.status(200).json({ ok: true, service: "vip-house", uptime: Math.floor(process.uptime()) });
+  } catch (error) {
+    console.error("[VIP HOUSE] Health check failed:", error.message);
+    res.status(503).json({ ok: false });
+  }
+});
+
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
@@ -902,8 +965,20 @@ bot.on("message", async (msg) => {
   }
 
   if (msg.text === "🗑 Удалить товар") {
-    states[id] = { step: "delete_id" };
-    return bot.sendMessage(id, "Введи ID товара.");
+    delete states[id];
+    const products = await pool.query("SELECT id,name,category,price FROM products ORDER BY id DESC");
+    if (!products.rows.length) return bot.sendMessage(id, "Каталог пуст — удалять нечего.", adminKeyboard);
+    await bot.sendMessage(id, "🗑 Выбери товар, который нужно удалить:");
+    for (const product of products.rows) {
+      await bot.sendMessage(
+        id,
+        `📦 ${product.name}\n${product.category} · ${money(product.price)}`,
+        { reply_markup: { inline_keyboard: [[
+          { text: `🗑 Удалить: ${product.name}`.slice(0, 60), callback_data: `delete_product_${product.id}` }
+        ]] } }
+      );
+    }
+    return;
   }
 
   if (!state || !state.product) return;
@@ -977,14 +1052,6 @@ bot.on("message", async (msg) => {
     return bot.sendMessage(id, "Товар обновлён.", adminKeyboard);
   }
 
-  if (state.step === "delete_id") {
-    const r = await pool.query(
-      "DELETE FROM products WHERE id=$1 RETURNING id",
-      [Number(msg.text)]
-    );
-    delete states[id];
-    return bot.sendMessage(id, r.rowCount ? "Товар удалён." : "Товар не найден.", adminKeyboard);
-  }
 });
 
 async function saveProduct(id, state) {
@@ -1002,6 +1069,13 @@ init().then(async () => {
   app.listen(PORT, () => {
     console.log("VIP HOUSE server started on " + PORT);
   });
+
+  try {
+    const me = await bot.getMe();
+    console.log(`VIP HOUSE Telegram bot connected: @${me.username}`);
+  } catch (error) {
+    console.error("[VIP HOUSE] Telegram bot startup check failed:", error.message || error);
+  }
 
   const pending = await pool.query(
     "SELECT * FROM orders WHERE status='waiting_payment' AND expires_at > NOW()"
