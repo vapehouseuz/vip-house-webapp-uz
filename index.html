@@ -3,7 +3,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>VIP HOUSE</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -199,12 +199,34 @@ header{padding:24px 16px 18px}
 .billboard-modal-copy p{color:#eee;line-height:1.6;margin:0 0 18px}
 .billboard-modal-copy button{width:100%;min-height:48px}
 .billboard-modal-close-x{position:absolute;right:10px;top:10px;width:38px;height:38px;border:1px solid #d9b568;border-radius:50%;background:#111d;color:#f4d88f;font-size:27px;z-index:2}
+
+/* VIP HOUSE responsive viewport guard */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;max-width:100%;min-width:0;margin:0;overflow-x:hidden}
+body{min-height:100vh}
+header,.hero,.promo-wrap,#products,.categories,footer{max-width:100%;min-width:0}
+header{width:100%}
+.hero{width:calc(100% - 28px);max-width:900px;margin-left:auto;margin-right:auto}
+.promo-wrap{width:100%;max-width:900px}
+#products{width:100%;max-width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+.product{min-width:0;max-width:100%}
+.product img{display:block;width:100%;max-width:100%;object-fit:cover}
+.info{min-width:0;overflow-wrap:anywhere}
+.categories{display:flex;max-width:100%;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.categories::-webkit-scrollbar{display:none}
+#modal{position:fixed;inset:0;width:100%;max-width:100%;overflow-x:hidden}
+#modal .panel{width:calc(100% - 20px);max-width:520px;min-width:0;margin:10px auto;box-sizing:border-box}
+#modal input,#modal select,#modal textarea,#modal button{max-width:100%;min-width:0;box-sizing:border-box}
+.hero-eyebrow{color:#b69a5b;font-size:10px;letter-spacing:4px;margin-bottom:16px}
+.hero:before{display:none}
+@media(max-width:380px){#products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding-left:12px;padding-right:12px}.hero{padding-left:13px;padding-right:13px}}
+
 </style>
 </head>
 <body>
 <header>
 <div class="logo">VIP HOUSE</div>
-<div class="sub">PREMIUM TECHNOLOGY STORE</div>
+<div class="sub" id="headerSubtitle">PREMIUM TECHNOLOGY STORE</div>
 <div class="language-picker">
   <button type="button" id="languageToggle" class="language-toggle" aria-label="Выбрать язык">🌐 <span id="languageCurrent">🇷🇺 RU</span>⌄</button>
   <div id="languageMenu" class="language-menu">
@@ -219,6 +241,7 @@ header{padding:24px 16px 18px}
 </header>
 
 <section class="hero">
+<div class="hero-eyebrow" id="heroEyebrow">VIP • PREMIUM • VIP</div>
 <h1 id="welcome">Добро пожаловать в VIP HOUSE</h1>
 <p id="description">Премиальная техника. Качество и стиль.</p>
 <div class="actions">
@@ -308,7 +331,7 @@ header{padding:24px 16px 18px}
   </div>
 </div>
 
-<footer class="vip-footer"><div class="footer-brand">✦ VIP HOUSE ✦</div><div id="footerTagline" class="footer-tagline">PREMIUM TECHNOLOGY STORE</div><div id="footerPromise" class="footer-promise">© 2026 · QUALITY · STYLE · TRUST</div></footer>
+<footer class="vip-footer"><div class="footer-brand" id="footerBrand">✦ VIP HOUSE ✦</div><div id="footerTagline" class="footer-tagline">PREMIUM TECHNOLOGY STORE</div><div id="footerPromise" class="footer-promise">© 2026 · QUALITY · STYLE · TRUST</div></footer>
 
 <div class="billboard-modal" id="billboardModal" aria-hidden="true">
   <div class="billboard-modal-card" role="dialog" aria-modal="true">
@@ -362,6 +385,37 @@ unit:"сўм",checkoutTitle:"Буюртмани расмийлаштириш",na
 }
 };
 
+words.uzc = {
+ welcome:"VIP HOUSE га хуш келибсиз",
+ description:"Премиум техника. Сифат ва услуб.",
+ catalog:"МАҲСУЛОТЛАРИМИЗ",search:"Маҳсулот қидириш...",
+ all:"Барча маҳсулотлар",categories:["Смартфонлар","Қулоқчинлар","Соатлар","Ноутбуклар"],
+ add:"Саватга қўшиш",bestSeller:"ЭНГ КЎП СОТИЛГАН",cart:"Саватча",empty:"Ҳозирча маҳсулотлар йўқ",
+ close:"Ёпиш",checkout:"Буюртма бериш",order:"Буюртмани нусхалаш",added:"Қўшилди!",
+ loading:"Маҳсулотлар юкланмоқда...",error:"Маҳсулотларни юклаб бўлмади.",
+ noResults:"Маҳсулотлар топилмади",refresh:"Каталогни янгилаш",
+ sum:"Жами",copied:"Буюртма нусхаланди!",unit:"сўм",checkoutTitle:"Буюртмани расмийлаштириш",
+ name:"Исмингиз",submit:"Буюртмани тасдиқлаш",sending:"Юборилмоқда...",
+ openTelegram:"Дўконни Telegram орқали очинг",chooseFields:"Мажбурий майдонларни тўлдиринг",
+ cartEmpty:"Саватча бўш",orderDetails:"БУЮРТМА ТАФСИЛОТЛАРИ",created:"Яратилди",
+ paymentStep:"Тўлов",done:"Тайёр",statusPrefix:"Ҳолат:"
+};
+Object.assign(words.uz,{
+ description:"Premium texnika. Sifat va uslub.",
+ catalog:"MAHSULOTLARIMIZ",search:"Mahsulot qidirish...",
+ all:"Barcha mahsulotlar",categories:["Smartfonlar","Quloqchinlar","Soatlar","Noutbuklar"],
+ add:"Savatga qo‘shish",bestSeller:"ENG KO‘P SOTILGAN",cart:"Savat",empty:"Hozircha mahsulotlar yo‘q",
+ close:"Yopish",checkout:"Buyurtma berish",order:"Buyurtmani nusxalash",added:"Qo‘shildi!",
+ loading:"Mahsulotlar yuklanmoqda...",error:"Mahsulotlarni yuklab bo‘lmadi.",
+ noResults:"Mahsulotlar topilmadi",refresh:"Katalogni yangilash",
+ sum:"Jami",copied:"Buyurtma nusxalandi!",unit:"so‘m",checkoutTitle:"Buyurtmani rasmiylashtirish",
+ name:"Ismingiz",submit:"Buyurtmani tasdiqlash",sending:"Yuborilmoqda...",
+ openTelegram:"Do‘konni Telegram orqali oching",chooseFields:"Majburiy maydonlarni to‘ldiring",
+ cartEmpty:"Savat bo‘sh",orderDetails:"BUYURTMA TAFSILOTLARI",created:"Yaratildi",
+ paymentStep:"To‘lov",done:"Tayyor",statusPrefix:"Holat:"
+});
+
+
 const orderWords = {"ru": {"phone":"Номер телефона","region":"Выберите свой город / регион","chooseRegion":"Выберите свой город / регион","district":"Выберите район","chooseDistrict":"Сначала выберите регион","address":"Адрес доставки","address":"Адрес доставки","addressHint":"Город, улица, дом, квартира (например: Ташкент, ул. Амира Темура, дом 1, кв. 1)","orderDetails":"ДЕТАЛИ ЗАКАЗА","created":"Создан","paymentStep":"Оплата","done":"Готово","myOrder": "Мой заказ", "orderTitle": "Заказ №", "queued": "Заказ принят. Ожидаем реквизиты от администратора.", "waiting": "Ожидается оплата", "expired": "Время оплаты истекло. Свяжитесь с магазином.", "cancelled": "Заказ отменён.", "receiptSent": "Чек отправлен. Ожидаем подтверждение оплаты.", "paid": "Оплата подтверждена. Спасибо за покупку!", "amount": "К оплате", "remaining": "Осталось", "details": "Реквизиты для оплаты", "detailsMissing": "Реквизиты ещё не добавлены", "copy": "Скопировать реквизиты", "copiedDetails": "Реквизиты скопированы", "chooseReceipt": "Выбрать фото чека", "sendReceipt": "Я оплатил — отправить чек", "receiptUploading": "Отправка чека...", "receiptOk": "Чек отправлен администратору.", "receiptFail": "Не удалось отправить чек. Попробуйте ещё раз.", "close": "Закрыть", "loadFail": "Не удалось загрузить заказ."}, "uz": {"phone":"Telefon raqami","region":"Shahar yoki viloyatingizni tanlang","chooseRegion":"Shahar yoki viloyatingizni tanlang","district":"Tumaningizni tanlang","chooseDistrict":"Avval viloyatni tanlang","address":"Yetkazib berish manzili","address":"Yetkazib berish manzili","addressHint":"Shahar, ko‘cha, uy, xonadon (masalan: Toshkent, Amir Temur ko‘chasi, 1-uy, 1-xonadon)","orderDetails":"BUYURTMA TAFSILOTLARI","created":"Yaratildi","paymentStep":"To‘lov","done":"Tayyor","myOrder": "Buyurtmam", "orderTitle": "Buyurtma №", "queued": "Buyurtma qabul qilindi. Administrator rekvizitlarini kuting.", "waiting": "To‘lov kutilmoqda", "expired": "To‘lov vaqti tugadi. Do‘kon bilan bog‘laning.", "cancelled": "Buyurtma bekor qilindi.", "receiptSent": "Chek yuborildi. To‘lov tasdiqlanishini kuting.", "paid": "To‘lov tasdiqlandi. Xaridingiz uchun rahmat!", "amount": "To‘lov summasi", "remaining": "Qoldi", "details": "To‘lov rekvizitlari", "detailsMissing": "Rekvizitlar hali kiritilmagan", "copy": "Rekvizitlarni nusxalash", "copiedDetails": "Rekvizitlar nusxalandi", "chooseReceipt": "Chek rasmini tanlang", "sendReceipt": "To‘ladim — chekni yuborish", "receiptUploading": "Chek yuborilmoqda...", "receiptOk": "Chek administratorga yuborildi.", "receiptFail": "Chek yuborilmadi. Qayta urinib ko‘ring.", "close": "Yopish", "loadFail": "Buyurtmani yuklab bo‘lmadi."}, "uzc": {"phone":"Телефон рақами","region":"Шаҳар ёки вилоятингизни танланг","chooseRegion":"Шаҳар ёки вилоятингизни танланг","district":"Туманингизни танланг","chooseDistrict":"Аввал вилоятни танланг","address":"Етказиб бериш манзили","address":"Етказиб бериш манзили","addressHint":"Шаҳар, кўча, уй, хонадон (масалан: Тошкент, Амир Темур кўчаси, 1-уй, 1-хонадон)","orderDetails":"БУЮРТМА ТАФСИЛОТЛАРИ","created":"Яратилди","paymentStep":"Тўлов","done":"Тайёр","myOrder": "Буюртмам", "orderTitle": "Буюртма №", "queued": "Буюртма қабул қилинди. Администратор реквизитларини кутинг.", "waiting": "Тўлов кутилмоқда", "expired": "Тўлов вақти тугади. Дўкон билан боғланинг.", "cancelled": "Буюртма бекор қилинди.", "receiptSent": "Чек юборилди. Тўлов тасдиқланишини кутинг.", "paid": "Тўлов тасдиқланди. Харидингиз учун раҳмат!", "amount": "Тўлов суммаси", "remaining": "Қолди", "details": "Тўлов реквизитлари", "detailsMissing": "Реквизитлар ҳали киритилмаган", "copy": "Реквизитларни нусхалаш", "copiedDetails": "Реквизитлар нусхаланди", "chooseReceipt": "Чек расмини танланг", "sendReceipt": "Тўладим — чекни юбориш", "receiptUploading": "Чек юборилмоқда...", "receiptOk": "Чек администраторга юборилди.", "receiptFail": "Чек юборилмади. Қайта уриниб кўринг.", "close": "Ёпиш", "loadFail": "Буюртмани юклаб бўлмади."}};
 
 let lang="ru",products=[],cart=[],catalogCategories=[],category="all";
@@ -371,7 +425,7 @@ const LAST_ORDER_KEY="viphouse_last_order_id";
 const LANG_KEY="viphouse_language";
 const CART_KEY="viphouse_cart_v1";
 
-function t(key){return words[lang][key]}
+function t(key){return (words[lang]&&words[lang][key])||words.ru[key]||key}
 function saveCart(){try{localStorage.setItem(CART_KEY,JSON.stringify(cart.map(p=>({id:Number(p.id),qty:Number(p.qty)}))))}catch(e){}}
 function restoreCart(){try{const saved=JSON.parse(localStorage.getItem(CART_KEY)||"[]");cart=saved.map(x=>{const p=products.find(p=>Number(p.id)===Number(x.id));return p?{...p,qty:Math.max(1,Math.min(99,Number(x.qty)||1))}:null}).filter(Boolean);updateCart()}catch(e){cart=[];updateCart()}}
 function money(n){return Number(n).toLocaleString("ru-RU")+" "+t("unit")}
@@ -525,6 +579,33 @@ function closeBillboard(){
 }
 document.getElementById("billboardModal").addEventListener("click",e=>{if(e.target.id==="billboardModal")closeBillboard()});
 
+
+let homepageSettings={};
+function homeText(key, fallback){
+ const row=homepageSettings["home_"+key];
+ if(row && typeof row==="object") return row[lang]||row.ru||fallback;
+ return fallback;
+}
+async function loadHomepageSettings(){
+ try{
+  const r=await fetch("/api/homepage-settings");
+  if(!r.ok)return;
+  homepageSettings=await r.json();
+  applyHomepageSettings();
+ }catch(e){console.warn("Homepage settings unavailable",e)}
+}
+function applyHomepageSettings(){
+ const setText=(id,key,fallback)=>{const el=document.getElementById(id);if(el)el.textContent=homeText(key,fallback)};
+ setText("headerSubtitle","header_subtitle","PREMIUM TECHNOLOGY STORE");
+ setText("heroEyebrow","hero_eyebrow","VIP • PREMIUM • VIP");
+ setText("welcome","hero_title",words[lang]?.welcome||words.ru.welcome);
+ setText("description","hero_description",words[lang]?.description||words.ru.description);
+ setText("refresh","hero_button",words[lang]?.refresh||words.ru.refresh);
+ setText("footerBrand","footer_brand","✦ VIP HOUSE ✦");
+ setText("footerTagline","footer_tagline",lang==="ru"?"МАГАЗИН ПРЕМИАЛЬНОЙ ТЕХНИКИ":lang==="uz"?"PREMIUM TEXNOLOGIYALAR DO‘KONI":"ПРЕМИУМ ТЕХНОЛОГИЯЛАР ДЎКОНИ");
+ setText("footerPromise","footer_promise",lang==="ru"?"© 2026 · КАЧЕСТВО · СТИЛЬ · ДОВЕРИЕ":lang==="uz"?"© 2026 · SIFAT · USLUB · ISHONCH":"© 2026 · СИФАТ · УСЛУБ · ИШОНЧ");
+}
+
 function setLanguage(){
 lang=document.getElementById("lang").value;
 try{localStorage.setItem(LANG_KEY,lang)}catch(e){}
@@ -534,6 +615,7 @@ const langBadge=document.getElementById("languageCurrent");
 if(langBadge)langBadge.textContent=lang==="ru"?"🇷🇺 RU":lang==="uz"?"🇺🇿 UZ":"🇺🇿 ЎЗ";
 document.getElementById("welcome").textContent=t("welcome");
 document.getElementById("description").textContent=t("description");
+applyHomepageSettings();
 document.getElementById("catalogTitle").textContent=t("catalog");
 document.getElementById("search").placeholder=t("search");
 document.getElementById("cartTitle").textContent=t("cart");
@@ -896,6 +978,7 @@ document.addEventListener("click",e=>{
 });
 loadProducts();
 loadBillboards();
+loadHomepageSettings();
 startPromo();
 (async()=>{
   try{const localLang=localStorage.getItem(LANG_KEY);if(["ru","uz","uzc"].includes(localLang))document.getElementById("lang").value=localLang}catch(e){}
