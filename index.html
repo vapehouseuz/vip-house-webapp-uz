@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>VIP HOUSE</title>
+<title>VIP HOUSE • Neon Market</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--gold:#e4c477;--gold2:#a9792d;--ink:#08090c;--panel:#14161b;--muted:#a7a7ad;--line:rgba(228,196,119,.25)}
@@ -222,6 +222,97 @@ header{width:100%}
 @media(max-width:380px){#products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding-left:12px;padding-right:12px}.hero{padding-left:13px;padding-right:13px}}
 
 </style>
+
+<style id="vip-neon-market-theme">
+:root{
+ --gold:#b7a0ff;--gold2:#4ddcff;--ink:#080712;--panel:#151327;--muted:#a9a5c4;
+ --line:rgba(124,103,255,.32);--neon-violet:#9b6bff;--neon-blue:#45d9ff;
+}
+html{background:#080712}
+body{
+ background:radial-gradient(ellipse at 50% -12%,rgba(103,54,190,.38),transparent 44%),
+ radial-gradient(ellipse at 95% 35%,rgba(24,115,190,.13),transparent 35%),#090814;
+ color:#f7f5ff;padding-bottom:112px;
+}
+header{
+ background:rgba(9,8,20,.96);border-bottom:1px solid rgba(116,91,255,.35);
+ box-shadow:0 8px 35px rgba(0,0,0,.28);padding:19px 16px 15px;
+}
+header:before,header:after{border-color:rgba(112,91,255,.18)}
+.logo{color:#b99cff;text-shadow:0 0 10px rgba(155,107,255,.75),0 0 30px rgba(69,217,255,.25)}
+.sub{color:#7cdfff}
+select,input,textarea{background:#17152a;color:#fff;border:1px solid rgba(131,111,255,.48)}
+select:focus,input:focus,textarea:focus{border-color:#55ddff;box-shadow:0 0 0 3px rgba(85,221,255,.14)}
+.language-toggle{background:#17152a!important;border-color:rgba(131,111,255,.45)!important;color:#fff!important}
+.language-menu{background:#17152a!important;border-color:rgba(131,111,255,.45)!important}
+.hero{
+ text-align:left;padding:28px 20px 25px;margin:16px 14px 17px;border:1px solid rgba(105,213,255,.55);
+ border-radius:26px;background:linear-gradient(125deg,rgba(63,38,122,.82),rgba(15,24,55,.95) 58%,rgba(20,17,44,.95));
+ box-shadow:0 0 0 1px rgba(153,102,255,.14),0 14px 42px rgba(38,24,94,.35),inset 0 0 32px rgba(79,171,255,.08);
+}
+.hero:before{color:#72e2ff;letter-spacing:3px}
+.hero:after{border-color:rgba(79,216,255,.22)}
+.hero h1{color:#f4efff;text-shadow:0 0 18px rgba(156,112,255,.38)}
+.hero p{color:#c8c5e6}
+.actions{justify-content:flex-start}
+.gold,.categories .active,.add{
+ background:linear-gradient(120deg,#9d6dff,#4dcfff);color:#090817;
+ box-shadow:0 0 18px rgba(111,126,255,.28)
+}
+.gold:hover,.add:hover{box-shadow:0 0 24px rgba(69,217,255,.4)}
+.dark{background:rgba(24,22,49,.95);color:#e8e3ff;border:1px solid rgba(139,115,255,.5)}
+.search{background:rgba(23,21,43,.95);border-color:rgba(99,208,255,.45);border-radius:18px}
+.categories button{background:#19172e;color:#e6e1ff;border:1px solid rgba(130,111,255,.25)}
+h2{color:#c5aaff;text-shadow:0 0 14px rgba(148,103,255,.2)}
+.promo-wrap{border-color:rgba(89,212,255,.4)!important;background:linear-gradient(125deg,#171333,#10213e 55%,#24113b)!important;box-shadow:0 12px 32px rgba(0,0,0,.25),0 0 24px rgba(90,113,255,.13)!important}
+.promo-slide{border-color:rgba(88,218,255,.4)!important}
+.promo-tag,.promo-top,.promo-controls{color:#7ce5ff!important}
+.promo-slide h2{color:#fff!important}
+.product{
+ background:linear-gradient(155deg,#201b3c,#111326 78%);border:1px solid rgba(126,104,255,.34);
+ box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 0 20px rgba(97,76,190,.06)
+}
+.product:hover{border-color:rgba(80,219,255,.72);box-shadow:0 0 22px rgba(70,193,255,.14)}
+.product img,.placeholder{background:radial-gradient(ellipse,#29244d,#101020 72%)}
+.info h3{color:#f5f1ff}.info p{color:#aaa6c8}.price{color:#77e2ff}
+.best-seller-badge{background:linear-gradient(120deg,#a174ff,#53d9ff);color:#0a0920;border:0}
+#cart{
+ bottom:98px;right:15px;background:linear-gradient(120deg,#9d6dff,#4dcfff);color:#080817;
+ box-shadow:0 8px 28px rgba(0,0,0,.5),0 0 24px rgba(85,154,255,.32)
+}
+#cart span{background:#101027;color:#79e6ff}
+.panel{background:linear-gradient(145deg,#211a3e,#101326);border-color:rgba(111,211,255,.55)}
+.panel h2,.panel h3{color:#c6aaff}
+footer{border-color:rgba(130,110,255,.25);color:#8e89ad}
+.vip-bottom-nav{
+ position:fixed;z-index:40;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 6px;
+ border:1px solid rgba(118,101,255,.42);border-radius:24px;
+ background:rgba(17,15,37,.91);backdrop-filter:blur(18px);
+ box-shadow:0 10px 35px rgba(0,0,0,.5),0 0 25px rgba(103,91,255,.14)
+}
+.vip-bottom-nav button{
+ min-width:0;padding:7px 2px 6px;border:0;background:transparent;color:#a8a3c8;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ border-radius:17px;font-size:10px;font-weight:700;line-height:1.1
+}
+.vip-bottom-nav button .nav-ico{font-size:20px;line-height:1.15}
+.vip-bottom-nav button.active{
+ color:#83e5ff;background:linear-gradient(145deg,rgba(135,91,255,.22),rgba(55,192,255,.13));
+ box-shadow:inset 0 0 0 1px rgba(104,205,255,.35),0 0 17px rgba(90,122,255,.12)
+}
+.vip-bottom-nav button:active{transform:scale(.96)}
+#vipProfilePanel{background:radial-gradient(ellipse at top right,rgba(112,74,255,.25),transparent 42%),#090814!important}
+#vipProfilePanel h2{color:#c5aaff!important}
+#vipProfilePanel h3{color:#7ce5ff!important}
+#vipProfilePanel article,#vipProfilePanel [style*="border:1px solid"]{border-color:rgba(117,205,255,.35)!important;background:rgba(28,24,55,.55)}
+@media(max-width:390px){
+ .vip-bottom-nav{left:8px;right:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .vip-bottom-nav button{font-size:9px}
+ .vip-bottom-nav button .nav-ico{font-size:18px}
+}
+</style>
+
 </head>
 <body>
 <header>
@@ -1088,5 +1179,45 @@ if (window.Telegram && window.Telegram.WebApp) {
   window.Telegram.WebApp.expand();
 }
 </script>
+
+<nav class="vip-bottom-nav" id="vipBottomNav" aria-label="VIP HOUSE navigation">
+ <button type="button" class="active" data-tab="market"><span class="nav-ico">⌂</span><span data-nav-label="market">Маркет</span></button>
+ <button type="button" data-tab="feed"><span class="nav-ico">⌁</span><span data-nav-label="feed">Лента</span></button>
+ <button type="button" data-tab="catalog"><span class="nav-ico">▦</span><span data-nav-label="catalog">Каталог</span></button>
+ <button type="button" data-tab="wallet"><span class="nav-ico">▣</span><span data-nav-label="wallet">Кошелёк</span></button>
+ <button type="button" data-tab="profile"><span class="nav-ico">♙</span><span data-nav-label="profile">Профиль</span></button>
+</nav>
+<script id="vip-neon-navigation">
+(function(){
+ const labels={
+  ru:{market:"Маркет",feed:"Лента",catalog:"Каталог",wallet:"Кошелёк",profile:"Профиль"},
+  uz:{market:"Bozor",feed:"Lenta",catalog:"Katalog",wallet:"Hamyon",profile:"Profil"},
+  uzc:{market:"Бозор",feed:"Лента",catalog:"Каталог",wallet:"Ҳамён",profile:"Профиль"}
+ };
+ function setLabels(){
+  const current=window.lang||document.getElementById("lang")?.value||"ru";
+  document.querySelectorAll("[data-nav-label]").forEach(el=>{
+   const key=el.getAttribute("data-nav-label");el.textContent=(labels[current]||labels.ru)[key];
+  });
+ }
+ function activate(tab){
+  document.querySelectorAll("#vipBottomNav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  if(tab==="market"){window.scrollTo({top:0,behavior:"smooth"});return;}
+  if(tab==="feed"){document.querySelector(".promo-wrap")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
+  if(tab==="catalog"){document.getElementById("catalogTitle")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
+  if(tab==="wallet"||tab==="profile"){
+   if(typeof window.showProfile==="function")window.showProfile();
+  }
+ }
+ document.getElementById("vipBottomNav")?.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-tab]");if(!b)return;activate(b.dataset.tab);
+ });
+ const langSelect=document.getElementById("lang");
+ langSelect?.addEventListener("change",setLabels);
+ document.getElementById("languageMenu")?.addEventListener("click",()=>setTimeout(setLabels,0));
+ setLabels();
+})();
+</script>
+
 </body>
 </html>
