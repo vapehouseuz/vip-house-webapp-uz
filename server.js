@@ -646,6 +646,26 @@ bot.on("message", async (msg) => {
 
   const state = states[chatId];
 
+  if (textMessage === "🏠 Дизайн главной страницы") {
+    const fields = [
+      ["header_subtitle", "Шапка: подзаголовок"],
+      ["hero_eyebrow", "Приветствие: маленькая надпись"],
+      ["hero_title", "Приветствие: главный заголовок"],
+      ["hero_description", "Приветствие: описание"],
+      ["hero_button", "Приветствие: текст кнопки"],
+      ["footer_brand", "Низ сайта: VIP HOUSE"],
+      ["footer_tagline", "Низ сайта: подзаголовок"],
+      ["footer_promise", "Низ сайта: нижняя строка"]
+    ];
+    const keyboard = fields.map(([key,label]) => ([{
+      text: label, callback_data: `home_edit_${key}`
+    }]));
+    keyboard.push([{text:"↩️ Назад в меню",callback_data:"home_done"}]);
+    return bot.sendMessage(chatId,
+      "🏠 ДИЗАЙН ГЛАВНОЙ СТРАНИЦЫ\n\nВыберите элемент. Бот запросит текст на русском, узбекском латиницей и узбекском кириллицей.",
+      {reply_markup:{inline_keyboard:keyboard}});
+  }
+
   if (msg.text === "🟢 Приём ВКЛ") {
     await setSetting("accepting", "true");
     await notifyQueue();
