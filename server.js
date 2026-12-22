@@ -983,11 +983,31 @@ app.get("/", (req, res) => {
 
 app.get("/api/products", async (req, res) => {
   try {
-    const result = await pool.query(
-      "SELECT * FROM products ORDER BY id DESC"
-    );
+    // Count units only from orders with payment confirmed by the administrator.
+    const result = await pool.query(`
+      SELECT p.*,
+             COALESCE(s.sold_count, 0)::int AS sold_count
+      FROM products p
+      LEFT JOIN (
+        SELECT (item->>'id')::int AS product_id,
+               SUM((item->>'qty')::int)::int AS sold_count
+        FROM orders o
+        CROSS JOIN LATERAL jsonb_array_elements(
+          CASE WHEN jsonb_typeof(o.items) = 'array'
+               THEN o.items ELSE '[]'::jsonb END
+        ) AS item
+        WHERE o.status = 'paid'
+          AND item ? 'id'
+          AND item ? 'qty'
+          AND (item->>'id') ~ '^[0-9]+$'
+          AND (item->>'qty') ~ '^[0-9]+$'
+        GROUP BY (item->>'id')::int
+      ) s ON s.product_id = p.id
+      ORDER BY p.id DESC
+    `);
     res.json(result.rows);
   } catch (e) {
+    console.error("[VIP HOUSE] Products query failed:", e);
     res.status(500).json({ error: "Database error" });
   }
 });
