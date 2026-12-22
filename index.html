@@ -610,6 +610,7 @@ function setLanguage(nextLanguage){
 const requested=nextLanguage || document.getElementById("lang").value;
 if(!["ru","uz","uzc"].includes(requested))return;
 lang=requested;
+languageChangeVersion++;
 document.getElementById("lang").value=lang;
 try{localStorage.setItem(LANG_KEY,lang)}catch(e){}
 setPromoLanguage();
@@ -647,8 +648,6 @@ if(region){
  const old=region.value; region.innerHTML=`<option value="">${orderWords[lang].chooseRegion}</option>`+
  regionNames[lang].map((name,i)=>`<option value="${i}">${name}</option>`).join("");
  if(old)region.value=old;
-
- syncBotLanguage();
 }
 document.getElementById("phoneLabel").textContent=orderWords[lang].phone;
 document.getElementById("regionLabel").textContent=orderWords[lang].region;
@@ -978,8 +977,13 @@ document.getElementById("lang").addEventListener("change",setLanguage);
 const languageToggle=document.getElementById("languageToggle");
 const languageMenu=document.getElementById("languageMenu");
 languageToggle?.addEventListener("click",()=>languageMenu.classList.toggle("open"));
-languageMenu?.querySelectorAll("[data-lang]").forEach(btn=>btn.addEventListener("click",()=>{
-  setLanguage(btn.dataset.lang);
+languageMenu?.querySelectorAll("[data-lang]").forEach(btn=>btn.addEventListener("click",(event)=>{
+  event.preventDefault();
+  event.stopPropagation();
+  const selectedLanguage=btn.getAttribute("data-lang");
+  if(!["ru","uz","uzc"].includes(selectedLanguage))return;
+  document.getElementById("lang").value=selectedLanguage;
+  setLanguage(selectedLanguage);
   languageMenu.classList.remove("open");
 }));
 document.addEventListener("click",e=>{
@@ -990,16 +994,32 @@ loadBillboards();
 loadHomepageSettings();
 startPromo();
 (async()=>{
-  let initialLang="ru";
-  try{const localLang=localStorage.getItem(LANG_KEY);if(["ru","uz","uzc"].includes(localLang))initialLang=localLang}catch(e){}
+  // Сначала применяем сохранённый на устройстве язык, чтобы поздний ответ
+  // сервера не сбрасывал выбор пользователя обратно на русский.
+  let localLang=null;
+  try{
+    const saved=localStorage.getItem(LANG_KEY);
+    if(["ru","uz","uzc"].includes(saved))localLang=saved;
+  }catch(e){}
+  const versionAtStart=languageChangeVersion;
+  if(localLang) setLanguage(localLang);
   const tg=telegramApp();
   if(tg?.initData){
     try{
-      const response=await fetch("/api/user/language",{method:"GET",headers:{"X-Telegram-Init-Data":tg.initData}});
-      if(response.ok){const data=await response.json();if(["ru","uz","uzc"].includes(data.language))initialLang=data.language;}
+      const response=await fetch("/api/user/language",{
+        method:"GET",
+        headers:{"X-Telegram-Init-Data":tg.initData}
+      });
+      if(response.ok){
+        const data=await response.json();
+        if(!localLang && versionAtStart===languageChangeVersion &&
+           ["ru","uz","uzc"].includes(data.language)){
+          setLanguage(data.language);
+        }
+      }
     }catch(e){console.warn("Could not load saved language",e)}
   }
-  setLanguage(initialLang);
+  if(!localLang && versionAtStart===languageChangeVersion) setLanguage("ru");
   restoreLastOrder();
 })();
 if (window.Telegram && window.Telegram.WebApp) {
