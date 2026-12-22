@@ -313,6 +313,36 @@ footer{border-color:rgba(130,110,255,.25);color:#8e89ad}
 }
 </style>
 
+
+<style id="vip-marketplace-catalog">
+.catalog-tools{max-width:1050px;margin:8px auto 12px;padding:0 15px}
+.catalog-tools-head{display:flex;align-items:center;justify-content:space-between;color:#c9b8ff;font-size:12px;font-weight:800;letter-spacing:.7px;margin-bottom:9px}
+.filter-reset{background:transparent;color:#79e4ff;border:1px solid rgba(121,228,255,.32);padding:8px 12px;border-radius:20px;font-size:11px}
+.catalog-tools-row{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:7px}
+.catalog-tools-row select,.catalog-tools-row input{min-width:0;width:100%;padding:11px 9px;border-radius:13px;background:#17152b;color:#eeeaff;border:1px solid rgba(136,112,255,.35);font-size:12px}
+#products{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:12px 12px 135px}
+.product{border-radius:19px;background:linear-gradient(155deg,#211b40,#111326 80%);border:1px solid rgba(135,111,255,.35);overflow:hidden}
+.product img,.product .placeholder{height:clamp(135px,43vw,205px);width:100%;object-fit:contain;padding:12px;background:radial-gradient(ellipse,#302751,#101020 72%)}
+.product .info{padding:11px}
+.product .info h3{font-size:14px;min-height:38px;line-height:1.35}
+.product .info p{font-size:11px;min-height:31px;margin:5px 0;color:#aaa6c8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product .price{font-size:15px;color:#7ce5ff;margin:10px 0}
+.product-actions{display:grid;grid-template-columns:1fr;gap:6px}
+.product .add{padding:11px 6px;font-size:12px}
+.product .details-btn{background:rgba(128,100,255,.13);border:1px solid rgba(128,100,255,.42);color:#dcd3ff;padding:10px 6px;font-size:11px;border-radius:11px}
+.product-detail-modal{display:none;position:fixed;inset:0;z-index:60;background:rgba(5,4,15,.84);backdrop-filter:blur(12px);padding:18px;overflow:auto}
+.product-detail-modal.open{display:block}
+.product-detail-card{position:relative;max-width:520px;margin:22px auto;background:linear-gradient(145deg,#211a3e,#101326);border:1px solid rgba(105,218,255,.5);border-radius:24px;padding:18px;box-shadow:0 20px 65px #000}
+.detail-close{float:right;background:#30264e;color:#fff;border:1px solid rgba(143,118,255,.4);padding:9px 12px}
+.detail-image{width:100%;height:270px;object-fit:contain;background:radial-gradient(ellipse,#302751,#101020 72%);border-radius:17px;margin:28px 0 14px}
+.detail-placeholder{height:220px;display:grid;place-items:center;font-size:42px;color:#a98cff;background:#17152b;border-radius:17px;margin:28px 0 14px}
+.product-detail-card h2{text-align:left;color:#d1b9ff;margin:12px 0}
+.detail-description{color:#c1bddb;line-height:1.65;font-size:14px}
+.detail-price{font-size:23px;font-weight:900;color:#7ce5ff;margin:16px 0}
+.detail-add{width:100%;background:linear-gradient(120deg,#9d6dff,#4dcfff);color:#080817;padding:14px}
+@media(max-width:360px){.catalog-tools-row{grid-template-columns:1fr 1fr}.catalog-tools-row select{grid-column:1/-1}}
+</style>
+
 </head>
 <body>
 <header>
@@ -355,8 +385,34 @@ footer{border-color:rgba(130,110,255,.25);color:#8e89ad}
 <input class="search" id="search" placeholder="Поиск товаров..." oninput="render()">
 
 <div class="categories" id="categories"></div>
+
+<section id="catalogTools" class="catalog-tools" aria-label="Каталог фильтров">
+  <div class="catalog-tools-head">
+    <span id="filterCaption">Фильтры и сортировка</span>
+    <button type="button" id="resetFilters" class="filter-reset">Сбросить</button>
+  </div>
+  <div class="catalog-tools-row">
+    <select id="sortProducts" aria-label="Сортировка" onchange="render()">
+      <option value="popular">Сначала популярные</option>
+      <option value="priceAsc">Сначала дешевле</option>
+      <option value="priceDesc">Сначала дороже</option>
+      <option value="name">По названию</option>
+    </select>
+    <input id="minPrice" type="number" inputmode="numeric" min="0" placeholder="Цена от" oninput="render()">
+    <input id="maxPrice" type="number" inputmode="numeric" min="0" placeholder="Цена до" oninput="render()">
+  </div>
+</section>
+
 <h2 id="catalogTitle">НАШ КАТАЛОГ</h2>
 <div id="products"><p class="empty">Загрузка товаров...</p></div>
+
+
+<div id="productDetailModal" class="product-detail-modal" aria-hidden="true">
+  <div class="product-detail-card">
+    <button type="button" class="detail-close" onclick="closeProductDetail()" aria-label="Close">✕</button>
+    <div id="productDetailContent"></div>
+  </div>
+</div>
 
 <button id="cart" onclick="showCart()">🛒 <span id="cartCount">0</span></button>
 
@@ -726,6 +782,18 @@ document.getElementById("languageToggle").setAttribute("aria-label",
 document.getElementById("promoEyebrow").textContent=({ru:"VIP HOUSE • СПЕЦИАЛЬНО",uz:"VIP HOUSE • MAXSUS",uzc:"VIP HOUSE • МАХСУС"})[lang];
 
 document.getElementById("search").placeholder=t("search");
+const catalogUi={
+ ru:{filter:"Фильтры и сортировка",reset:"Сбросить",sort:["Сначала популярные","Сначала дешевле","Сначала дороже","По названию"],from:"Цена от",to:"Цена до"},
+ uz:{filter:"Filtrlar va saralash",reset:"Tozalash",sort:["Avval mashhurlar","Avval arzonlari","Avval qimmatlari","Nomi bo‘yicha"],from:"Narxdan",to:"Narxgacha"},
+ uzc:{filter:"Филтрлар ва саралаш",reset:"Тозалаш",sort:["Аввал машҳурлар","Аввал арзонлари","Аввал қимматлари","Номи бўйича"],from:"Нархдан",to:"Нархгача"}
+};
+const cui=catalogUi[lang];
+document.getElementById("filterCaption").textContent=cui.filter;
+document.getElementById("resetFilters").textContent=cui.reset;
+document.getElementById("minPrice").placeholder=cui.from;
+document.getElementById("maxPrice").placeholder=cui.to;
+[...document.getElementById("sortProducts").options].forEach((o,i)=>o.textContent=cui.sort[i]);
+
 document.getElementById("cartTitle").textContent=t("cart");
 document.getElementById("closeCartBtn").textContent=t("close");
 document.getElementById("checkoutBtn").textContent=t("checkout");
@@ -826,32 +894,62 @@ document.getElementById("products").innerHTML=`<p class="empty">${t("error")}</p
 }
 
 function render(){
-let q=document.getElementById("search").value.toLowerCase();
-let list=products.filter(p=>
-(category==="all"||p.category===category)&&
-(productName(p)||"").toLowerCase().includes(q)
-);
+const q=(document.getElementById("search")?.value||"").trim().toLowerCase();
+const minRaw=document.getElementById("minPrice")?.value||"";
+const maxRaw=document.getElementById("maxPrice")?.value||"";
+const min=minRaw===""?0:Number(minRaw), max=maxRaw===""?Infinity:Number(maxRaw);
+const sort=document.getElementById("sortProducts")?.value||"popular";
+let list=products.filter(p=>{
+ const text=[productName(p),productDescription(p),p.category,p.brand,p.model].filter(Boolean).join(" ").toLowerCase();
+ const price=Number(p.price)||0;
+ return (category==="all"||p.category===category)&&text.includes(q)&&price>=min&&price<=max;
+});
+if(sort==="priceAsc")list.sort((a,b)=>Number(a.price)-Number(b.price));
+else if(sort==="priceDesc")list.sort((a,b)=>Number(b.price)-Number(a.price));
+else if(sort==="name")list.sort((a,b)=>productName(a).localeCompare(productName(b)));
+else list.sort((a,b)=>Number(b.sold_count||0)-Number(a.sold_count||0));
 let box=document.getElementById("products");
 if(!list.length){box.innerHTML=`<p class="empty">${products.length?t("noResults"):t("empty")}</p>`;return}
-const ranked=[...products]
- .filter(p=>Number(p.sold_count||0)>0)
+const ranked=[...products].filter(p=>Number(p.sold_count||0)>0)
  .sort((a,b)=>Number(b.sold_count||0)-Number(a.sold_count||0)||Number(a.id)-Number(b.id));
 const topRanks=new Map(ranked.slice(0,3).map((p,i)=>[Number(p.id),i+1]));
+const detailLabel=({ru:"Подробнее",uz:"Batafsil",uzc:"Батафсил"})[lang];
 box.innerHTML=list.map(p=>{
-let src=photoSource(p.photo);
-const rank=topRanks.get(Number(p.id));
-const badge=rank?`<div class="best-seller-badge">★ ${t("bestSeller")}${rank===1?"":" #"+rank}</div>`:"";
-return `<article class="product">
-${src?`<img src="${escapeAttr(src)}" alt="${escapeHTML(productName(p))}" onerror="this.outerHTML='<div class=placeholder>VIP</div>'">`:`<div class="placeholder">VIP</div>`}
-<div class="info">
-${badge}
-<h3>${escapeHTML(productName(p))}</h3>
-<p>${escapeHTML(productDescription(p)||"")}</p>
-<div class="price">${money(p.price)}</div>
-<button class="add" onclick="addCart(${Number(p.id)})">${t("add")}</button>
-</div></article>`;
+ const src=photoSource(p.photo),rank=topRanks.get(Number(p.id));
+ const badge=rank?`<div class="best-seller-badge">★ ${t("bestSeller")}${rank===1?"":" #"+rank}</div>`:"";
+ return `<article class="product" data-product-id="${Number(p.id)}">
+ ${src?`<img src="${escapeAttr(src)}" alt="${escapeHTML(productName(p))}" onclick="openProductDetail(${Number(p.id)})" onerror="this.outerHTML='<div class=placeholder>VIP</div>'">`:`<div class="placeholder" onclick="openProductDetail(${Number(p.id)})">VIP</div>`}
+ <div class="info">${badge}<h3 onclick="openProductDetail(${Number(p.id)})">${escapeHTML(productName(p))}</h3>
+ <p>${escapeHTML(productDescription(p)||"")}</p><div class="price">${money(p.price)}</div>
+ <div class="product-actions"><button class="details-btn" onclick="openProductDetail(${Number(p.id)})">${detailLabel}</button>
+ <button class="add" onclick="addCart(${Number(p.id)})">${t("add")}</button></div></div></article>`;
 }).join("");
 }
+
+function openProductDetail(id){
+ const p=products.find(x=>Number(x.id)===Number(id));if(!p)return;
+ const src=photoSource(p.photo),name=productName(p),desc=productDescription(p)||"";
+ const addLabel=({ru:"Добавить в корзину",uz:"Savatga qo‘shish",uzc:"Саватга қўшиш"})[lang];
+ const closeLabel=({ru:"Закрыть",uz:"Yopish",uzc:"Ёпиш"})[lang];
+ document.getElementById("productDetailContent").innerHTML=`
+ <button type="button" class="detail-close" onclick="closeProductDetail()">${closeLabel} ✕</button>
+ ${src?`<img class="detail-image" src="${escapeAttr(src)}" alt="${escapeHTML(name)}">`:`<div class="detail-placeholder">VIP HOUSE</div>`}
+ <h2>${escapeHTML(name)}</h2><div class="detail-description">${escapeHTML(desc)}</div>
+ <div class="detail-price">${money(p.price)}</div>
+ <button class="detail-add" onclick="addCart(${Number(p.id)});closeProductDetail()">${addLabel}</button>`;
+ const modal=document.getElementById("productDetailModal");modal.classList.add("open");modal.setAttribute("aria-hidden","false");
+}
+function closeProductDetail(){
+ const modal=document.getElementById("productDetailModal");modal.classList.remove("open");modal.setAttribute("aria-hidden","true");
+}
+document.getElementById("productDetailModal")?.addEventListener("click",e=>{if(e.target.id==="productDetailModal")closeProductDetail()});
+document.getElementById("resetFilters")?.addEventListener("click",()=>{
+ document.getElementById("search").value="";
+ document.getElementById("minPrice").value="";
+ document.getElementById("maxPrice").value="";
+ document.getElementById("sortProducts").value="popular";
+ category="all";renderCategories();render();
+});
 
 function addCart(id){
 let p=products.find(x=>Number(x.id)===id);
