@@ -188,6 +188,17 @@ header{padding:24px 16px 18px}
 #customerRegion option,#customerDistrict option{background:#17191f;color:#f5e7c2;}
 
 .vip-footer{text-align:center!important;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 16px 42px!important;margin:22px auto 0!important;border-top:1px solid var(--line);color:#b9a77e;letter-spacing:1.5px}.footer-brand{font-size:19px;font-weight:900;letter-spacing:4px;color:var(--gold);text-shadow:0 0 18px rgba(228,196,119,.2)}.footer-tagline{margin-top:10px;font-size:10px;letter-spacing:3px}.footer-promise{margin-top:15px;font-size:10px;color:#786b50;letter-spacing:1.4px}
+ 
+.promo-slide{cursor:pointer}
+.billboard-modal{display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.84);backdrop-filter:blur(8px);padding:16px;box-sizing:border-box;align-items:center;justify-content:center}
+.billboard-modal.open{display:flex}
+.billboard-modal-card{position:relative;width:100%;max-width:520px;max-height:88vh;overflow:auto;border:1px solid rgba(228,196,119,.65);border-radius:20px;background:linear-gradient(145deg,#202126,#101115);box-shadow:0 22px 70px #000b}
+.billboard-modal-card>img{display:block;width:100%;max-height:48vh;object-fit:contain;background:#090a0c}
+.billboard-modal-copy{padding:18px;text-align:center}
+.billboard-modal-title{color:#e8c777;font-weight:800;font-size:21px;margin-bottom:8px}
+.billboard-modal-copy p{color:#eee;line-height:1.6;margin:0 0 18px}
+.billboard-modal-copy button{width:100%;min-height:48px}
+.billboard-modal-close-x{position:absolute;right:10px;top:10px;width:38px;height:38px;border:1px solid #d9b568;border-radius:50%;background:#111d;color:#f4d88f;font-size:27px;z-index:2}
 </style>
 </head>
 <body>
@@ -298,6 +309,18 @@ header{padding:24px 16px 18px}
 </div>
 
 <footer class="vip-footer"><div class="footer-brand">✦ VIP HOUSE ✦</div><div id="footerTagline" class="footer-tagline">PREMIUM TECHNOLOGY STORE</div><div id="footerPromise" class="footer-promise">© 2026 · QUALITY · STYLE · TRUST</div></footer>
+
+<div class="billboard-modal" id="billboardModal" aria-hidden="true">
+  <div class="billboard-modal-card" role="dialog" aria-modal="true">
+    <button type="button" class="billboard-modal-close-x" onclick="closeBillboard()" aria-label="Close">×</button>
+    <img id="billboardModalImage" alt="VIP HOUSE promotion">
+    <div class="billboard-modal-copy">
+      <div class="billboard-modal-title" id="billboardModalTitle"></div>
+      <p id="billboardModalDescription"></p>
+      <button type="button" class="gold" id="billboardCloseButton" onclick="closeBillboard()">Закрыть</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const words={
@@ -450,16 +473,63 @@ function showPromo(index){
  promoIndex=(index+slides.length)%slides.length;
  slides.forEach((el,i)=>el.classList.toggle("active",i===promoIndex));
  dots.forEach((el,i)=>el.classList.toggle("active",i===promoIndex));
- document.getElementById("promoCounter").textContent=String(promoIndex+1).padStart(2,"0")+" / 03";
+ document.getElementById("promoCounter").textContent=String(promoIndex+1).padStart(2,"0")+" / "+String(liveBillboards.length||slides.length).padStart(2,"0");
 }
 function startPromo(){
  document.querySelectorAll(".promo-dot").forEach(dot=>dot.addEventListener("click",()=>{showPromo(Number(dot.dataset.slide));if(promoTimer)clearInterval(promoTimer);promoTimer=setInterval(()=>showPromo(promoIndex+1),5500)}));
  promoTimer=setInterval(()=>showPromo(promoIndex+1),5500);
 }
+
+
+let liveBillboards=[];
+function selectedBillboardText(b,field){
+ const suffix=lang==="uz"?"uz":lang==="uzc"?"uzc":"ru";
+ return b[field+"_"+suffix]||b[field+"_ru"]||"";
+}
+async function loadBillboards(){
+ try{
+  const r=await fetch("/api/billboards");
+  if(!r.ok)throw new Error("Billboards request failed");
+  liveBillboards=await r.json();
+  if(!liveBillboards.length)return;
+  const track=document.getElementById("promoTrack");
+  track.innerHTML=liveBillboards.slice(0,8).map((b,i)=>{
+   const title=selectedBillboardText(b,"title"),desc=selectedBillboardText(b,"description");
+   const src=photoSource(b.photo);
+   return `<article class="promo-slide ${i===0?"active":""}" data-billboard="${i}" onclick="openBillboard(${i})">
+    <div class="promo-icon">${src?`<img src="${escapeAttr(src)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:"✦"}</div>
+    <div class="promo-copy"><span class="promo-tag">${escapeHTML(b.kind||"VIP HOUSE")}</span><h2>${escapeHTML(title)}</h2><p>${escapeHTML(desc)}</p></div>
+   </article>`;
+  }).join("");
+  const dots=document.querySelector(".promo-dots");
+  dots.innerHTML=liveBillboards.slice(0,8).map((b,i)=>`<button type="button" class="promo-dot ${i===0?"active":""}" data-slide="${i}" aria-label="${i+1}" onclick="showPromo(${i})"></button>`).join("");
+  document.getElementById("promoCounter").textContent="01 / "+String(Math.min(liveBillboards.length,8)).padStart(2,"0");
+  if(promoTimer)clearInterval(promoTimer);
+  if(liveBillboards.length>1)promoTimer=setInterval(()=>showPromo(promoIndex+1),5500);
+ }catch(e){console.warn("Could not load billboards",e)}
+}
+function openBillboard(index){
+ const b=liveBillboards[index];if(!b)return;
+ const src=photoSource(b.photo);
+ document.getElementById("billboardModalImage").src=src;
+ document.getElementById("billboardModalTitle").textContent=selectedBillboardText(b,"title");
+ document.getElementById("billboardModalDescription").textContent=selectedBillboardText(b,"description");
+ document.getElementById("billboardCloseButton").textContent=lang==="uz"?"Yopish":lang==="uzc"?"Ёпиш":"Закрыть";
+ document.getElementById("billboardModal").classList.add("open");
+ document.getElementById("billboardModal").setAttribute("aria-hidden","false");
+}
+function closeBillboard(){
+ const modal=document.getElementById("billboardModal");
+ modal.classList.remove("open");modal.setAttribute("aria-hidden","true");
+ document.getElementById("billboardModalImage").removeAttribute("src");
+}
+document.getElementById("billboardModal").addEventListener("click",e=>{if(e.target.id==="billboardModal")closeBillboard()});
+
 function setLanguage(){
 lang=document.getElementById("lang").value;
 try{localStorage.setItem(LANG_KEY,lang)}catch(e){}
 setPromoLanguage();
+if(liveBillboards.length){loadBillboards();}
 const langBadge=document.getElementById("languageCurrent");
 if(langBadge)langBadge.textContent=lang==="ru"?"🇷🇺 RU":lang==="uz"?"🇺🇿 UZ":"🇺🇿 ЎЗ";
 document.getElementById("welcome").textContent=t("welcome");
@@ -543,9 +613,12 @@ function escapeAttr(s){return String(s).replace(/['"\\]/g,"")}
 
 function photoSource(value){
 if(!value)return "";
-if(value.startsWith("http://")||value.startsWith("https://")||value.startsWith("data:image/"))return value;
-return "";
+if(value.startsWith("http://")||value.startsWith("https://")||value.startsWith("data:image/")||value.startsWith("/"))return value;
+return "/api/telegram-photo/"+encodeURIComponent(value);
 }
+function productName(p){return lang==="uz"?(p.name_uz||p.name):(lang==="uzc"?(p.name_uzc||p.name):p.name)}
+function productDescription(p){return lang==="uz"?(p.description_uz||p.description):(lang==="uzc"?(p.description_uzc||p.description):p.description)}
+
 
 async function loadProducts(){
 document.getElementById("products").innerHTML=`<p class="empty">${t("loading")}</p>`;
@@ -566,7 +639,7 @@ function render(){
 let q=document.getElementById("search").value.toLowerCase();
 let list=products.filter(p=>
 (category==="all"||p.category===category)&&
-(p.name||"").toLowerCase().includes(q)
+(productName(p)||"").toLowerCase().includes(q)
 );
 let box=document.getElementById("products");
 if(!list.length){box.innerHTML=`<p class="empty">${products.length?t("noResults"):t("empty")}</p>`;return}
@@ -579,11 +652,11 @@ let src=photoSource(p.photo);
 const rank=topRanks.get(Number(p.id));
 const badge=rank?`<div class="best-seller-badge">★ ${t("bestSeller")}${rank===1?"":" #"+rank}</div>`:"";
 return `<article class="product">
-${src?`<img src="${escapeAttr(src)}" alt="${escapeHTML(p.name)}" onerror="this.outerHTML='<div class=placeholder>VIP</div>'">`:`<div class="placeholder">VIP</div>`}
+${src?`<img src="${escapeAttr(src)}" alt="${escapeHTML(productName(p))}" onerror="this.outerHTML='<div class=placeholder>VIP</div>'">`:`<div class="placeholder">VIP</div>`}
 <div class="info">
 ${badge}
-<h3>${escapeHTML(p.name)}</h3>
-<p>${escapeHTML(p.description||"")}</p>
+<h3>${escapeHTML(productName(p))}</h3>
+<p>${escapeHTML(productDescription(p)||"")}</p>
 <div class="price">${money(p.price)}</div>
 <button class="add" onclick="addCart(${Number(p.id)})">${t("add")}</button>
 </div></article>`;
@@ -610,7 +683,7 @@ let box=document.getElementById("cartItems");
 if(!cart.length)box.innerHTML=`<div class="empty">${t("empty")}</div>`;
 else box.innerHTML=cart.map(p=>`
 <div class="cartitem">
-<b>${escapeHTML(p.name)}</b><br>
+<b>${escapeHTML(productName(p))}</b><br>
 ${money(p.price)} × ${p.qty}
 <button class="dark" onclick="removeItem(${Number(p.id)})">−</button>
 <button class="dark" onclick="addCart(${Number(p.id)})">+</button>
@@ -822,6 +895,7 @@ document.addEventListener("click",e=>{
   if(!e.target.closest(".language-picker"))languageMenu?.classList.remove("open");
 });
 loadProducts();
+loadBillboards();
 startPromo();
 (async()=>{
   try{const localLang=localStorage.getItem(LANG_KEY);if(["ru","uz","uzc"].includes(localLang))document.getElementById("lang").value=localLang}catch(e){}
