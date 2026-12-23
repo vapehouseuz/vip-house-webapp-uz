@@ -190,6 +190,11 @@ async function init() {
     )
   `);
   await pool.query(`
+    ALTER TABLE wallet_topups ADD COLUMN IF NOT EXISTS payment_details TEXT;
+    ALTER TABLE wallet_topups ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP;
+    ALTER TABLE wallet_topups ADD COLUMN IF NOT EXISTS timer_minutes INTEGER DEFAULT 7;
+  `);
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS wallet_transactions (
       id BIGSERIAL PRIMARY KEY, customer_id TEXT NOT NULL, type TEXT NOT NULL,
       amount NUMERIC NOT NULL, related_id BIGINT, created_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -393,6 +398,47 @@ bot.on("callback_query", async (query) => {
 
   const callbackData = String(query.data || "");
   const callbackChatId = query.message?.chat?.id;
+  if (callbackData.startsWith("topup_send_")) {
+    const topupId = Number(callbackData.slice("topup_send_".length));
+    const r = await pool.query("SELECT id,status FROM wallet_topups WHERE id=$1", [topupId]);
+    if (!r.rows.length || r.rows[0].status !== "awaiting_receipt") return bot.answerCallbackQuery(query.id, {text:"Заявка уже недоступна"});
+    states[callbackChatId] = {step:"wallet_topup_details", topupId};
+    await bot.answerCallbackQuery(query.id);
+    return bot.sendMessage(callbackChatId, `Отправьте одним сообщением реквизиты для пополнения #${topupId}.`);
+  }
+  if (callbackData.startsWith("topup_amount_")) {
+    const topupId = Number(callbackData.slice("topup_amount_".length));
+    states[callbackChatId] = {step:"wallet_topup_amount", topupId};
+    await bot.answerCallbackQuery(query.id);
+    return bot.sendMessage(callbackChatId, `Введите новую сумму для пополнения #${topupId} (10 000–100 000 000 сум).`);
+  }
+  if (callbackData.startsWith("topup_timer_")) {
+    const parts = callbackData.split("_");
+    const topupId = Number(parts[2]), minutes = Number(parts[3]);
+    const state = states[callbackChatId];
+    if (!state || state.step !== "wallet_topup_timer" || state.topupId !== topupId || ![5,7,10].includes(minutes)) return bot.answerCallbackQuery(query.id,{text:"Сессия выбора времени истекла. Нажмите «Отправить реквизиты» снова."});
+    const updated = await pool.query("UPDATE wallet_topups SET payment_details=$1,timer_minutes=$2,expires_at=NOW()+($2 * INTERVAL '1 minute') WHERE id=$3 AND status='awaiting_receipt' RETURNING *", [state.details, minutes, topupId]);
+    delete states[callbackChatId];
+    if (!updated.rows.length) return bot.answerCallbackQuery(query.id,{text:"Заявка уже обработана"});
+    const t = updated.rows[0];
+    await bot.sendMessage(t.customer_id, `💳 Реквизиты для пополнения VIP HOUSE #${t.id}
+Сумма: ${money(t.amount)}
+
+${t.payment_details}
+
+⏳ Время на оплату: ${minutes} минут. Отправьте фото чека в Mini App до окончания таймера. Баланс будет пополнен только после ручной проверки администратором.`);
+    await bot.answerCallbackQuery(query.id,{text:`Реквизиты отправлены клиенту на ${minutes} минут`});
+    return bot.sendMessage(callbackChatId, `✅ Реквизиты по заявке #${t.id} отправлены клиенту. Таймер: ${minutes} минут.`);
+  }
+  if (callbackData.startsWith("topup_reject_")) {
+    const topupId = Number(callbackData.slice("topup_reject_".length));
+    const r = await pool.query("UPDATE wallet_topups SET status='rejected',processed_at=NOW() WHERE id=$1 AND status='awaiting_receipt' RETURNING *",[topupId]);
+    if (!r.rows.length) return bot.answerCallbackQuery(query.id,{text:"Заявка уже обработана"});
+    await bot.sendMessage(r.rows[0].customer_id,`❌ Заявка на пополнение #${topupId} отклонена. Поддержка: @viphouse_admin`);
+    await bot.answerCallbackQuery(query.id,{text:"Заявка отклонена"});
+    return bot.editMessageText(`❌ ЗАЯВКА ОТКЛОНЕНА #${topupId}`,{chat_id:callbackChatId,message_id:query.message.message_id});
+  }
+
   if (callbackData.startsWith("topup_ok_") || callbackData.startsWith("topup_no_")) {
     const approve = callbackData.startsWith("topup_ok_");
     const topupId = Number(callbackData.slice(9));
@@ -711,6 +757,21 @@ bot.on("message", async (msg) => {
   }
 
   const state = states[chatId];
+
+  if (state?.step === "wallet_topup_amount") {
+    const amount = Number(textMessage.replace(/[\s,]/g,""));
+    if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 100000000) return bot.sendMessage(chatId,"Введите целое число от 10 000 до 100 000 000.");
+    const r = await pool.query("UPDATE wallet_topups SET amount=$1 WHERE id=$2 AND status='awaiting_receipt' RETURNING id",[amount,state.topupId]);
+    delete states[chatId];
+    if (!r.rows.length) return bot.sendMessage(chatId,"Заявка уже обработана или не найдена.");
+    await bot.sendMessage(chatId,`✅ Сумма заявки #${state.topupId} изменена на ${money(amount)}. Теперь нажмите «Отправить реквизиты» в исходном сообщении.`);
+    return;
+  }
+  if (state?.step === "wallet_topup_details") {
+    if (!textMessage || textMessage.length > 3000) return bot.sendMessage(chatId,"Отправьте текст реквизитов (до 3000 символов).");
+    states[chatId] = {step:"wallet_topup_timer",topupId:state.topupId,details:textMessage};
+    return bot.sendMessage(chatId,`Выберите время оплаты для заявки #${state.topupId}:`,{reply_markup:{inline_keyboard:[[{text:"5 минут",callback_data:`topup_timer_${state.topupId}_5`},{text:"7 минут",callback_data:`topup_timer_${state.topupId}_7`},{text:"10 минут",callback_data:`topup_timer_${state.topupId}_10`}]]}});
+  }
 
   if (textMessage === "🏠 Дизайн главной страницы") {
     const fields = [
@@ -1080,10 +1141,11 @@ app.get("/api/profile", async (req, res) => {
     const user = verifyTelegram(req.get("X-Telegram-Init-Data"));
     if (!user?.id) return res.status(401).json({ error: "Telegram authorization failed" });
     const customerId = String(user.id);
+    await pool.query("UPDATE wallet_topups SET status='expired' WHERE customer_id=$1 AND status='awaiting_receipt' AND expires_at IS NOT NULL AND expires_at <= NOW()", [customerId]);
     const [wallet, orders, topups] = await Promise.all([
       pool.query("SELECT balance FROM wallet_accounts WHERE customer_id=$1", [customerId]),
       pool.query("SELECT id,items,total,status,created_at FROM orders WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 30", [customerId]),
-      pool.query("SELECT id,amount,status,created_at FROM wallet_topups WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 20", [customerId])
+      pool.query("SELECT id,amount,status,created_at,payment_details,expires_at,timer_minutes FROM wallet_topups WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 20", [customerId])
     ]);
     res.json({ user: { id: customerId, name: [user.first_name,user.last_name].filter(Boolean).join(" ") || user.username || "Клиент" }, balance: Number(wallet.rows[0]?.balance || 0), orders: orders.rows, topups: topups.rows });
   } catch (error) { console.error("Profile error:", error); res.status(500).json({ error: "Не удалось загрузить профиль" }); }
@@ -1123,8 +1185,8 @@ app.post("/api/wallet/topups", async (req, res) => {
 Telegram ID: ${user.id}
 Сумма: ${money(amount)}
 
-Передайте клиенту реквизиты вручную. После оплаты клиент отправит чек.`);
-    await bot.sendMessage(user.id, `Заявка на пополнение #${id} создана на сумму ${money(amount)}. Администратор @viphouse_admin отправит реквизиты вручную. После оплаты вернитесь в профиль и отправьте чек.`);
+Выберите действие:`, {reply_markup:{inline_keyboard:[[{text:"💳 Отправить реквизиты",callback_data:`topup_send_${id}`}],[{text:"💰 Изменить сумму",callback_data:`topup_amount_${id}`},{text:"❌ Отклонить",callback_data:`topup_reject_${id}`}]]}});
+    await bot.sendMessage(user.id, `Заявка на пополнение #${id} создана на сумму ${money(amount)}. Ожидайте реквизиты от администратора. После их получения оплатите в указанный срок и отправьте фото чека в Mini App.`);
     res.json({ ok: true, topupId: id });
   } catch (error) { console.error("Top-up create error:", error); res.status(500).json({ error: "Не удалось создать заявку" }); }
 });
@@ -1137,8 +1199,8 @@ app.post("/api/wallet/topups/:id/receipt", async (req, res) => {
     if (!image || !["image/jpeg","image/png","image/webp"].includes(mimeType)) return res.status(400).json({ error: "Нужна фотография чека" });
     const buffer = Buffer.from(image,"base64");
     if (!buffer.length || buffer.length > 5*1024*1024) return res.status(400).json({ error: "Размер чека должен быть до 5 МБ" });
-    const updated = await pool.query("UPDATE wallet_topups SET receipt=$1,receipt_type=$2,status='receipt_sent' WHERE id=$3 AND customer_id=$4 AND status='awaiting_receipt' RETURNING *", [buffer,mimeType,req.params.id,String(user.id)]);
-    if (!updated.rows.length) return res.status(400).json({ error: "Заявка не найдена или чек уже отправлен" });
+    const updated = await pool.query("UPDATE wallet_topups SET receipt=$1,receipt_type=$2,status='receipt_sent' WHERE id=$3 AND customer_id=$4 AND status='awaiting_receipt' AND payment_details IS NOT NULL AND (expires_at IS NULL OR expires_at > NOW()) RETURNING *", [buffer,mimeType,req.params.id,String(user.id)]);
+    if (!updated.rows.length) return res.status(400).json({ error: "Реквизиты ещё не отправлены, срок оплаты истёк или чек уже отправлен" });
     const topup=updated.rows[0];
     await bot.sendPhoto(ADMIN_ID,buffer,{caption:`🧾 ЧЕК ПОПОЛНЕНИЯ КОШЕЛЬКА #${topup.id}
 Клиент: ${topup.customer_name}
@@ -1528,6 +1590,19 @@ init().then(async () => {
   );
 
   for (const order of pending.rows) startTimer(order);
+
+  // Wallet top-up requests expire only while awaiting a receipt. A receipt submitted
+  // before the deadline remains reviewable even after the payment window ends.
+  setInterval(async () => {
+    try {
+      const expired = await pool.query(
+        "UPDATE wallet_topups SET status='expired' WHERE status='awaiting_receipt' AND expires_at IS NOT NULL AND expires_at <= NOW() RETURNING id,customer_id",
+      );
+      for (const item of expired.rows) {
+        bot.sendMessage(item.customer_id, `⏰ Срок оплаты пополнения #${item.id} истёк. Если вы не отправляли чек, создайте новую заявку.`).catch(() => {});
+      }
+    } catch (error) { console.error("Wallet top-up expiry sweep error:", error.message || error); }
+  }, 10000);
 }).catch(error => {
   console.error(error);
   process.exit(1);
