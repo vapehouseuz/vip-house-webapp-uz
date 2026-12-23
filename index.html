@@ -1296,7 +1296,27 @@ async function submitWalletWithdrawal(){
  alert("Заявка на вывод отправлена администратору.");return showWallet();
 }
 
-async function createWalletTopup(){const amount=Number(document.getElementById('walletAmount')?.value);const tg=telegramApp();if(!Number.isSafeInteger(amount)||amount<10000||amount>100000000){alert('Введите сумму от 10 000 до 100 000 000 сум.');return;}const r=await fetch('/api/wallet/topups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,amount})});const d=await r.json();if(!r.ok){alert(d.error||'Ошибка');return;}alert('Заявка создана. Администратор отправит реквизиты вручную в Telegram.');showProfile();}
+let walletTopupSubmitting = false;
+async function createWalletTopup(){
+ const button = document.querySelector('#vipProfilePanel button[onclick="createWalletTopup()"]');
+ if(walletTopupSubmitting)return;
+ const amount=Number(document.getElementById('walletAmount')?.value),tg=telegramApp();
+ if(!tg?.initData)return alert('Откройте магазин через Telegram.');
+ if(!Number.isSafeInteger(amount)||amount<10000||amount>100000000)return alert('Введите сумму от 10 000 до 100 000 000 сум.');
+ walletTopupSubmitting=true;
+ if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='Отправляем...';button.style.opacity='.6';}
+ try{
+  const r=await fetch('/api/wallet/topups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,amount})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Ошибка');
+  alert('Заявка создана. Администратор отправит реквизиты вручную в Telegram.');
+  return showProfile();
+ }catch(e){
+  alert(e.message||'Не удалось создать заявку. Проверьте историю перед повторной отправкой.');
+  walletTopupSubmitting=false;
+  if(button){button.disabled=false;button.textContent=button.dataset.originalText||'Запросить пополнение';button.style.opacity='';}
+ }
+}
 async function uploadTopupReceipt(id){const file=document.getElementById('topupFile'+id)?.files?.[0];if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){alert('Выберите JPG, PNG или WEBP до 5 МБ.');return;}const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(',')[1]||'');fr.onerror=reject;fr.readAsDataURL(file)});const tg=telegramApp();const r=await fetch('/api/wallet/topups/'+id+'/receipt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,image:base64,mimeType:file.type})});const d=await r.json();if(!r.ok){alert(d.error||'Не удалось отправить чек');return;}alert('Чек отправлен администратору на проверку.');showProfile();}
 
 document.getElementById("lang").addEventListener("change",setLanguage);

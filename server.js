@@ -195,20 +195,6 @@ async function init() {
       amount NUMERIC NOT NULL, related_id BIGINT, created_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
   `);
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS wallet_withdrawals (
-      id BIGSERIAL PRIMARY KEY,
-      customer_id TEXT NOT NULL,
-      customer_name TEXT NOT NULL DEFAULT '',
-      amount NUMERIC NOT NULL CHECK (amount > 0),
-      card_number TEXT NOT NULL,
-      card_holder TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','rejected')),
-      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-      processed_at TIMESTAMP,
-      admin_note TEXT
-    )
-  `);
 
   await pool.query(`
     INSERT INTO shop_settings(key,value)
@@ -1094,13 +1080,12 @@ app.get("/api/profile", async (req, res) => {
     const user = verifyTelegram(req.get("X-Telegram-Init-Data"));
     if (!user?.id) return res.status(401).json({ error: "Telegram authorization failed" });
     const customerId = String(user.id);
-    const [wallet, orders, topups, withdrawals] = await Promise.all([
+    const [wallet, orders, topups] = await Promise.all([
       pool.query("SELECT balance FROM wallet_accounts WHERE customer_id=$1", [customerId]),
       pool.query("SELECT id,items,total,status,created_at FROM orders WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 30", [customerId]),
-      pool.query("SELECT id,amount,status,created_at FROM wallet_topups WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 20", [customerId]),
-      pool.query("SELECT id,amount,status,created_at,RIGHT(card_number,4) AS card_last4 FROM wallet_withdrawals WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 20", [customerId])
+      pool.query("SELECT id,amount,status,created_at FROM wallet_topups WHERE customer_id=$1 ORDER BY created_at DESC LIMIT 20", [customerId])
     ]);
-    res.json({ user: { id: customerId, name: [user.first_name,user.last_name].filter(Boolean).join(" ") || user.username || "Клиент" }, balance: Number(wallet.rows[0]?.balance || 0), orders: orders.rows, topups: topups.rows, withdrawals: withdrawals.rows });
+    res.json({ user: { id: customerId, name: [user.first_name,user.last_name].filter(Boolean).join(" ") || user.username || "Клиент" }, balance: Number(wallet.rows[0]?.balance || 0), orders: orders.rows, topups: topups.rows });
   } catch (error) { console.error("Profile error:", error); res.status(500).json({ error: "Не удалось загрузить профиль" }); }
 });
 
@@ -1112,7 +1097,26 @@ app.post("/api/wallet/topups", async (req, res) => {
     const amount = Number(req.body.amount);
     if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 100000000) return res.status(400).json({ error: "Сумма должна быть от 10 000 до 100 000 000 сум" });
     const name = [user.first_name,user.last_name].filter(Boolean).join(" ") || user.username || "Клиент";
-    const created = await pool.query("INSERT INTO wallet_topups(customer_id,customer_name,amount,status) VALUES($1,$2,$3,'awaiting_receipt') RETURNING id", [String(user.id), name, amount]);
+    // Serialize top-up creation per Telegram user and reject an identical active request.
+    const client = await pool.connect();
+    let created;
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [String(user.id)]);
+      const duplicate = await client.query(
+        "SELECT id FROM wallet_topups WHERE customer_id=$1 AND amount=$2 AND status IN ('awaiting_receipt','receipt_sent') ORDER BY created_at DESC LIMIT 1",
+        [String(user.id), amount]
+      );
+      if (duplicate.rows.length) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ error: `У вас уже есть активная заявка на ${money(amount)} (#${duplicate.rows[0].id}). Проверьте сообщения от администратора.` });
+      }
+      created = await client.query("INSERT INTO wallet_topups(customer_id,customer_name,amount,status) VALUES($1,$2,$3,'awaiting_receipt') RETURNING id", [String(user.id), name, amount]);
+      await client.query("COMMIT");
+    } catch (dbError) {
+      await client.query("ROLLBACK");
+      throw dbError;
+    } finally { client.release(); }
     const id = created.rows[0].id;
     await bot.sendMessage(ADMIN_ID, `💳 ЗАПРОС НА ПОПОЛНЕНИЕ КОШЕЛЬКА #${id}
 Клиент: ${name}
@@ -1143,65 +1147,6 @@ app.post("/api/wallet/topups/:id/receipt", async (req, res) => {
 Проверьте поступление денег вручную.` ,reply_markup:{inline_keyboard:[[{text:"✅ Подтвердить и зачислить",callback_data:`topup_ok_${topup.id}`},{text:"❌ Отклонить",callback_data:`topup_no_${topup.id}`}]]}});
     res.json({ok:true});
   } catch(error) { console.error("Top-up receipt error:",error); res.status(500).json({error:"Не удалось отправить чек"}); }
-});
-
-
-// Запрос на вывод: средства резервируются атомарно до решения администратора.
-app.post("/api/wallet/withdrawals", async (req, res) => {
-  const client = await pool.connect();
-  try {
-    const user = verifyTelegram(req.body.initData);
-    if (!user?.id) return res.status(401).json({ error: "Telegram authorization failed" });
-    const amount = Number(req.body.amount);
-    const cardNumber = String(req.body.cardNumber || "").replace(/[\s-]/g, "");
-    const cardHolder = String(req.body.cardHolder || "").trim().replace(/\s+/g, " ");
-    if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 100000000)
-      return res.status(400).json({ error: "Сумма вывода должна быть от 10 000 до 100 000 000 сум" });
-    if (!/^\d{16,19}$/.test(cardNumber))
-      return res.status(400).json({ error: "Введите корректный номер банковской карты" });
-    if (cardHolder.length < 3 || cardHolder.length > 100)
-      return res.status(400).json({ error: "Введите имя владельца карты" });
-
-    await client.query("BEGIN");
-    const customerId = String(user.id);
-    const wallet = await client.query("SELECT balance FROM wallet_accounts WHERE customer_id=$1 FOR UPDATE", [customerId]);
-    if (!wallet.rows.length || Number(wallet.rows[0].balance) < amount) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Недостаточно средств на кошельке" });
-    }
-    const pending = await client.query("SELECT id FROM wallet_withdrawals WHERE customer_id=$1 AND status='pending' LIMIT 1", [customerId]);
-    if (pending.rows.length) {
-      await client.query("ROLLBACK");
-      return res.status(409).json({ error: "У вас уже есть заявка на вывод, ожидающая проверки" });
-    }
-    await client.query("UPDATE wallet_accounts SET balance=balance-$1,updated_at=NOW() WHERE customer_id=$2", [amount, customerId]);
-    const customerName = [user.first_name,user.last_name].filter(Boolean).join(" ") || user.username || "Клиент";
-    const created = await client.query(
-      "INSERT INTO wallet_withdrawals(customer_id,customer_name,amount,card_number,card_holder,status) VALUES($1,$2,$3,$4,$5,'pending') RETURNING id",
-      [customerId, customerName, amount, cardNumber, cardHolder]
-    );
-    const withdrawalId = created.rows[0].id;
-    await client.query("INSERT INTO wallet_transactions(customer_id,type,amount,related_id) VALUES($1,'withdrawal_hold',$2,$3)", [customerId, -amount, withdrawalId]);
-    await client.query("COMMIT");
-
-    await bot.sendMessage(ADMIN_ID,
-      `💸 ЗАЯВКА НА ВЫВОД #${withdrawalId}\nКлиент: ${customerName}\nTelegram ID: ${customerId}\nСумма: ${money(amount)}\nКарта: ${cardNumber}\nВладелец: ${cardHolder}\n\nСначала выполните перевод вручную. Затем подтвердите выплату.`,
-      { reply_markup: { inline_keyboard: [[
-        { text: "✅ Выплата отправлена", callback_data: `withdraw_paid_${withdrawalId}` },
-        { text: "❌ Отклонить и вернуть", callback_data: `withdraw_reject_${withdrawalId}` }
-      ]] } }
-    );
-    await bot.sendMessage(customerId, languageText("ru",
-      `Заявка на вывод #${withdrawalId} принята. Сумма ${money(amount)} временно зарезервирована до проверки администратором.`,
-      `Pul yechish #${withdrawalId} so‘rovi qabul qilindi. ${money(amount)} summa administrator tekshiruvigacha vaqtincha band qilindi.`,
-      `Пул ечиш #${withdrawalId} сўрови қабул қилинди. ${money(amount)} сумма администратор текширувигача вақтинча банд қилинди.`
-    ));
-    return res.json({ ok: true, withdrawalId });
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
-    console.error("Wallet withdrawal create error:", error);
-    return res.status(500).json({ error: "Не удалось создать заявку на вывод" });
-  } finally { client.release(); }
 });
 
 app.get("/healthz", async (req, res) => {
