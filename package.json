@@ -1,15 +1,19 @@
-
 {
   "name": "vip-house",
   "version": "1.0.0",
-  "description": "VIP HOUSE Telegram Web App",
+  "private": true,
+  "description": "VIP HOUSE Telegram Web App — electronics store",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js"
   },
+  "engines": { "node": ">=20" },
   "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "pg": "^8.13.1",
-    "node-telegram-bot-api": "^0.66.0"
+    "helmet": "^8.0.0",
+    "telegraf": "^4.16.3"
   }
 }
